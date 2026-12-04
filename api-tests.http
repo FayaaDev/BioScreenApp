@@ -1,61 +1,21 @@
-### Test Interserver Health Endpoint
-GET http://192.64.87.218:5000/api/health
-Content-Type: application/json
+@baseUrl = http://localhost:5000
+@adminToken = replace-with-test-admin-token
 
-###
+### Health
+GET {{baseUrl}}/api/health
 
-### Test Local Health Endpoint
-GET http://localhost:5000/api/health
-Content-Type: application/json
+### Active educational content (iPhone)
+GET {{baseUrl}}/api/educational-content?isActive=true
 
-###
-
-### Test User Login (Interserver)
-POST http://192.64.87.218:5000/api/users/login
+### Staff sign-in
+POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "admin@test.com",
-  "password": "password123"
+  "username": "admin",
+  "password": "replace-with-local-test-password"
 }
 
-###
-
-### Test User Login (Local)
-POST http://localhost:5000/api/users/login
-Content-Type: application/json
-
-{
-  "email": "admin@test.com", 
-  "password": "password123"
-}
-
-###
-
-### Get Screenings (Interserver)
-GET http://192.64.87.218:5000/api/screenings
-Content-Type: application/json
-
-###
-
-### Get Screenings (Local)
-GET http://localhost:5000/api/screenings
-Content-Type: application/json
-
-###
-
-### Test Admin Login (Interserver)
-POST http://192.64.87.218:5000/api/admin/login
-Content-Type: application/json
-
-{
-  "email": "admin@bioscreen.com",
-  "password": "admin123"
-}
-
-###
-
-### Test Admin Dashboard (Interserver) - Replace TOKEN with actual token
-GET http://192.64.87.218:5000/api/admin/dashboard
-Content-Type: application/json
-Authorization: Bearer YOUR_TOKEN_HERE
+### Staff content list (including drafts)
+GET {{baseUrl}}/api/admin/educational-content
+Authorization: Bearer {{adminToken}}

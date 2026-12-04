@@ -61,8 +61,8 @@ export async function initRTL(): Promise<void> {
     try {
       I18nManager.forceRTL(shouldUseRTL);
       
-      // On iOS/Android, reload app to apply direction change
-      if (Platform.OS === 'ios' || Platform.OS === 'android') {
+      // On iOS, reload app to apply direction change
+      if (Platform.OS === 'ios') {
         await Updates.reloadAsync();
       }
     } catch (error) {
@@ -86,7 +86,7 @@ export function getIsRTL(): boolean {
 **Key Points:**
 - ✅ Read language preference from storage first
 - ✅ Only call `forceRTL()` if direction needs to change
-- ✅ Use `Updates.reloadAsync()` for iOS/Android (requires `expo-updates` package)
+- ✅ Use `Updates.reloadAsync()` for iOS (requires `expo-updates` package)
 - ✅ Set `document.documentElement.dir` for web
 - ✅ Add dev logging for debugging
 

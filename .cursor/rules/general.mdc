@@ -1,5 +1,5 @@
 ---
-description: Arabic/RTL handling for Expo (React Native + Web). Dynamic RTL, never force native RTL, and never set textAlign to right.
+description: Arabic/RTL handling for Expo (React Native for iOS). Dynamic RTL, never force native RTL, and never set textAlign to right.
 globs:
   - "BioScreenMobile/**"
 alwaysApply: false

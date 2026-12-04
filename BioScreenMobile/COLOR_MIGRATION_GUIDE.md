@@ -61,7 +61,7 @@ function MyComponent() {
 ## Available Color Keys
 
 ### Primary Colors
-- `primary` - Main brand color (#4CCCE6)
+- `primary` - Main brand color (#2c9167)
 - `primaryAlpha` - Primary with transparency (#52E1FEE5)
 - `primary10` through `primary80` - Primary color shades (from darkest to lightest)
 
@@ -194,15 +194,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 In your web components, use the Tailwind classes:
 
 ```tsx
-<div className="bg-zimam-primary text-white">
-  <h1 className="text-zimam-100">Title</h1>
+<div className="bg-bakker-primary text-white">
+  <h1 className="text-bakker-100">Title</h1>
 </div>
 ```
 
 Available Tailwind classes:
-- `bg-zimam-primary`, `text-zimam-primary`
-- `bg-zimam-50` through `bg-zimam-700` (primary shades)
-- `bg-zimamdark-primary`, `bg-zimamdark-secondary`
+- `bg-bakker-primary`, `text-bakker-primary`
+- `bg-bakker-50` through `bg-bakker-700` (primary shades)
+- `bg-bakkerdark-primary`, `bg-bakkerdark-secondary`
 
 ## Updating Existing Components
 
@@ -223,5 +223,5 @@ You don't need to update everything at once. The old `Colors` constant still wor
 ## Color Consistency Guarantee
 
 All three color sources (Tailwind, UI Library, Colors.ts) now share the exact same hex values. This means:
-- `Colors.light.primary` = `UILibColors.primary` = Tailwind's `zimam-primary` = `#4CCCE6`
+- `Colors.light.primary` = `UILibColors.primary` = Tailwind's `bakker-primary` = `#2c9167`
 - Any color changes need to be updated in all three places for consistency

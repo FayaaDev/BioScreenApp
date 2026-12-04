@@ -8,7 +8,7 @@ The Wix React Native UI Library has been successfully integrated into your BioSc
 
 ### Colors
 All your existing colors from `constants/Colors.ts` have been mapped to the UI Library's color system:
-- **Primary colors**: Your cyan/teal theme (#4CCCE6)
+- **Primary colors**: Your cyan/teal theme (#2c9167)
 - **Primary shades**: All 7 shades are available
 - **Secondary colors**: Your dark backgrounds (#202221)
 - **Text colors**: Your existing text and textSecondary colors

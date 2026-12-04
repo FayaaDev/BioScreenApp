@@ -2,8 +2,10 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'زمام',
-  slug: 'zimam',
+  name: 'Bakker',
+  slug: 'bakker',
+  scheme: 'bakker',
+  platforms: ['ios'],
   version: '1.2',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -11,20 +13,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   splash: {
     image: './assets/images/splash.png',
     resizeMode: 'contain',
-    backgroundColor: '#4CCCE6'
+    backgroundColor: '#ffffff'
   },
   assetBundlePatterns: [
     '**/*'
   ],
   ios: {
     supportsTablet: false,
-    bundleIdentifier: 'com.zimam.app',
-    buildNumber: '1',
+    bundleIdentifier: 'com.bakker.app',
+    buildNumber: '20',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      CFBundleDisplayName: 'زمام',
+      CFBundleDisplayName: 'Bakker',
       CFBundleDevelopmentRegion: 'ar',
-      CFBundleLocalizations: ['ar'],
+      CFBundleLocalizations: ['ar', 'en'],
       UIDeviceFamily: [1], // iPhone only (1 = iPhone, 2 = iPad, [1,2] = Universal)
       UIRequiredDeviceCapabilities: ['telephony'],
       // UIViewSemanticContentAttribute: 'ForceRightToLeft', // Removed - Let JS handle RTL dynamically
@@ -42,24 +44,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       }
     }
   },
-  android: {
-    adaptiveIcon: {
-      foregroundImage: './assets/images/adaptive-icon.png',
-      backgroundColor: '#4CCCE6'
-    },
-    package: 'com.zimam.app'
-  },
-  web: {
-    favicon: './assets/images/favicon.png'
-  },
   extra: {
     apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://bakkerapp.com',
     eas: {
-      projectId: process.env.EXPO_PROJECT_ID || 'e87ae0b1-ff72-4e3a-b358-19c7b73dfe4c'
+      projectId: process.env.EXPO_PROJECT_ID || 'deba6310-3743-444c-af2f-31305565708d'
     }
   },
   plugins: [
     'expo-router',
+    './plugins/withWindowScene',
     'expo-dev-client',
     [
       'expo-splash-screen',
@@ -67,20 +60,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         image: './assets/images/splash.png',
         imageWidth: 200,
         resizeMode: 'contain',
-        backgroundColor: '#4CCCE6'
+        backgroundColor: '#ffffff'
       }
     ],
     'expo-secure-store',
-    [
-      'expo-notifications',
-      {
-        icon: './assets/images/icon.png',
-        color: '#4CCCE6',
-        defaultChannel: 'default'
-      }
-    ]
+    'expo-notifications'
   ],
   experiments: {
     typedRoutes: true
   }
-}); 
+});

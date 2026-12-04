@@ -1,13 +1,14 @@
-import { View, StyleSheet } from 'react-native';
-import { Colors } from '@/constants/Colors';
-import { useTheme } from '@/context/ThemeContext';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { BlurView } from 'expo-blur';
+import { StyleSheet, View } from 'react-native';
+import { Colors } from 'react-native-ui-lib';
 
-export default function TabBarBackground() {
-  const { isDark } = useTheme();
-  const theme = isDark ? 'dark' : 'light';
-  return <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors[theme].tabBarBackground }]} />;
+export default function BlurTabBarBackground() {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: Colors.background }]} />
+  );
 }
 
 export function useBottomTabOverflow() {
-  return 0;
+  return useBottomTabBarHeight();
 }

@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { screenings, userScreenings, type User, type Screening } from "@shared/schema";
 import { eq, and } from "drizzle-orm";
+import { differenceInYears, parseISO } from "date-fns";
 
 interface Articulation {
     text: {
@@ -64,15 +65,15 @@ export class RecommendationService {
         // So we should return items that are NOT completed.
 
         const activeScreenings = relevantScreenings.filter(s => {
-            const record = userScreeningRecords.find(us => us.screeningId === s.id);
-            return !record || record.status !== 'completed';
+            const records = userScreeningRecords.filter(us => us.screeningId === s.id);
+            return records.length === 0 || records.some(record => record.status !== 'completed');
         });
 
         return this.groupRecommendations(activeScreenings);
     }
 
     private filterRelevantScreenings(user: User, allScreenings: Screening[]): Screening[] {
-        const userAge = new Date().getFullYear() - new Date(user.dateOfBirth).getFullYear();
+        const userAge = differenceInYears(new Date(), parseISO(user.dateOfBirth));
 
         return allScreenings.filter(screening => {
             // 1. Gender check

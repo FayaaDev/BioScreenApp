@@ -11,6 +11,8 @@ import jwt from 'jsonwebtoken';
 import { eq } from 'drizzle-orm';
 import WhatsAppService from './whatsappService';
 import { RecommendationService } from './recommendationService';
+import { addYears, differenceInYears, isValid, parseISO } from 'date-fns';
+import { recordScreeningCompletion } from './screening-completion';
 // Notifications disabled for next update
 // import NotificationScheduler from './notificationScheduler';
 
@@ -106,24 +108,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   await notificationScheduler.initialize();
   console.log('✅ Notification scheduler initialized');
 
-  // Authentication middleware
-  const requireAuth = (req: any, res: any, next: any) => {
-    if (!req.session.userId) {
-      return res.status(401).json({ message: "Authentication required" });
+  const deviceIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+  const authenticatePatient = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const authorization = req.get('Authorization');
+      if (!authorization?.startsWith('Bearer ')) {
+        return res.status(401).json({ message: 'Authentication required' });
+      }
+      const [deviceId, secret, extra] = authorization.slice(7).split('.');
+      if (!deviceIdPattern.test(deviceId) || !deviceIdPattern.test(secret ?? '') || extra !== undefined) {
+        return res.status(401).json({ message: 'Authentication required' });
+      }
+      const patient = await storage.getUserByEmail(`device_${deviceId}@bioscreen.local`);
+      if (!patient || !await bcrypt.compare(secret, patient.password)) {
+        return res.status(401).json({ message: 'Invalid credentials' });
+      }
+      res.locals.patientId = patient.id;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  const requirePatientOwner = (req: Request, res: Response, next: NextFunction) => {
+    if (Number(req.params.userId ?? req.params.id) !== res.locals.patientId) {
+      return res.status(404).json({ message: 'Profile not found' });
     }
     next();
   };
 
-  const requireAdmin = async (req: any, res: any, next: any) => {
-    if (!req.session.userId) {
-      return res.status(401).json({ message: "Authentication required" });
+  const requireFamilyOwner = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const member = await storage.getFamilyMember(Number(req.params.familyId ?? req.params.id));
+      if (!member || member.userId !== res.locals.patientId) {
+        return res.status(404).json({ message: 'Family member not found' });
+      }
+      next();
+    } catch (error) {
+      next(error);
     }
-
-    const user = await storage.getUser(req.session.userId);
-    if (!user || !user.isAdmin) {
-      return res.status(403).json({ message: "Admin access required" });
-    }
-    next();
   };
 
   // Admin authentication middleware
@@ -134,7 +157,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: 'Authentication required' });
       }
 
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key') as { id: number; username: string };
+      if (!process.env.JWT_SECRET) return res.status(503).json({ error: 'Admin authentication unavailable' });
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'bakker-admin' }) as { id: number; username: string };
 
       // Verify admin exists
       const admin = await db.query.adminUsers.findFirst({
@@ -164,6 +188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
   app.post("/api/auth/login", async (req, res) => {
     try {
+      if (!process.env.JWT_SECRET) return res.status(503).json({ error: 'Admin authentication unavailable' });
       const { username, password } = req.body;
 
       if (!username || !password) {
@@ -190,8 +215,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const token = jwt.sign(
         { id: admin.id, username: admin.username },
-        process.env.JWT_SECRET || 'your-secret-key',
-        { expiresIn: '24h' }
+        process.env.JWT_SECRET,
+        { expiresIn: '24h', audience: 'bakker-admin' }
       );
 
       res.json({
@@ -203,114 +228,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('Login error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // User login endpoint
-  app.post("/api/users/login", async (req, res) => {
-    try {
-      const { email, password } = req.body;
-
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Email and password are required' });
-      }
-
-      // Normalize email: trim whitespace, convert to lowercase, remove RTL markers
-      const normalizedEmail = email
-        .trim()
-        .toLowerCase()
-        .replace(/[\u200E\u200F\u202A-\u202E]/g, ''); // Remove RTL/LTR marks
-
-      console.log(`[Login] Attempting login for email: ${normalizedEmail}`);
-      console.log(`[Login] Password provided: ${password ? '***' + password.slice(-3) : 'none'}`);
-
-      // Find user by normalized email
-      const user = await storage.getUserByEmail(normalizedEmail);
-      if (!user) {
-        console.log(`[Login] User not found for email: ${normalizedEmail}`);
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
-
-      console.log(`[Login] User found with ID: ${user.id}, name: ${user.name}`);
-      console.log(`[Login] Stored password hash starts with: ${user.password.substring(0, 10)}...`);
-      console.log(`[Login] Password hash length: ${user.password.length}`);
-
-      // Verify password
-      const isValidPassword = await bcrypt.compare(password, user.password);
-      console.log(`[Login] Password validation result: ${isValidPassword}`);
-
-      if (!isValidPassword) {
-        console.log(`[Login] Password mismatch for user: ${normalizedEmail}`);
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
-
-      // Generate JWT token for user
-      const token = jwt.sign(
-        { id: user.id, email: user.email, isAdmin: user.isAdmin || false },
-        process.env.JWT_SECRET || 'your-secret-key',
-        { expiresIn: '24h' }
-      );
-
-      res.json({
-        token,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          isAdmin: user.isAdmin || false,
-          dateOfBirth: user.dateOfBirth,
-          gender: user.gender
-        }
-      });
-    } catch (error) {
-      console.error('User login error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  app.post("/api/auth/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        return res.status(500).json({ message: "Could not log out" });
-      }
-      res.json({ message: "Logged out successfully" });
-    });
-  });
-
-  // DEBUG ENDPOINT - Remove in production!
-  app.post("/api/debug/verify-password", async (req, res) => {
-    try {
-      const { email, password } = req.body;
-
-      if (!email || !password) {
-        return res.status(400).json({ error: 'Email and password required' });
-      }
-
-      const normalizedEmail = email.trim().toLowerCase().replace(/[\u200E\u200F\u202A-\u202E]/g, '');
-      const user = await storage.getUserByEmail(normalizedEmail);
-
-      if (!user) {
-        return res.json({
-          found: false,
-          email: normalizedEmail
-        });
-      }
-
-      const isValidPassword = await bcrypt.compare(password, user.password);
-
-      res.json({
-        found: true,
-        userId: user.id,
-        userName: user.name,
-        email: user.email,
-        passwordMatch: isValidPassword,
-        hashPrefix: user.password.substring(0, 10),
-        hashLength: user.password.length,
-        providedPasswordLength: password.length
-      });
-    } catch (error) {
-      console.error('Debug password verification error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   });
@@ -337,7 +254,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Icon upload endpoint
-  app.post("/api/upload-icon", upload.single('icon'), (req, res) => {
+  app.post("/api/upload-icon", authenticateAdmin, upload.single('icon'), (req, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -367,10 +284,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sexualPartnerCount: req.body.sexualActivityDetails?.partnerCount,
       };
 
-      const userData = insertUserSchema.parse(mappedBody);
+      const userData = insertUserSchema.omit({ isAdmin: true }).parse(mappedBody);
+      const birth = parseISO(userData.dateOfBirth);
+      if (!/^device_[0-9a-f-]+@bioscreen\.local$/.test(userData.email) ||
+          !deviceIdPattern.test(userData.email.slice(7, -'@bioscreen.local'.length)) ||
+          !deviceIdPattern.test(userData.password ?? '') ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(userData.dateOfBirth) ||
+          !isValid(birth) || birth > new Date() ||
+          !['male', 'female'].includes(userData.gender) ||
+          req.body.phoneNumber) {
+        return res.status(400).json({ message: 'Invalid device registration' });
+      }
+      const existing = await storage.getUserByEmail(userData.email);
+      if (existing) {
+        if (!await bcrypt.compare(userData.password!, existing.password)) {
+          return res.status(409).json({ message: 'Device already registered' });
+        }
+        return res.json({ id: existing.id });
+      }
 
       // Hash password before storing
-      const hashedPassword = await bcrypt.hash(userData.password || "temp_password", 10);
+      const hashedPassword = await bcrypt.hash(userData.password!, 10);
       const userDataWithHashedPassword = {
         ...userData,
         password: hashedPassword
@@ -380,7 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Generate initial screenings for the user
       const screenings = await storage.getScreenings();
-      const userAge = new Date().getFullYear() - new Date(userData.dateOfBirth).getFullYear();
+      const userAge = differenceInYears(new Date(), birth);
 
       for (const screening of screenings) {
         // Check if screening applies to this user's gender and age range
@@ -446,8 +380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         if (genderMatches && withinAgeRange) {
           // Calculate next due date - always set to January of the target year
-          const birthDate = new Date(userData.dateOfBirth);
-          const birthYear = birthDate.getFullYear();
+          const birthYear = birth.getFullYear();
           const currentYear = new Date().getFullYear();
           const currentMonth = new Date().getMonth() + 1; // 1-based month
 
@@ -481,13 +414,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (userData.phoneNumber && status === "due") {
             try {
               const notificationScheduler = NotificationScheduler.getInstance();
-              const jobId = await notificationScheduler.scheduleScreeningReminder(
+              await notificationScheduler.scheduleScreeningReminder(
                 user.id,
                 screening.id,
                 nextDue,
                 7 // 7 days before due date
               );
-              console.log(`✅ Scheduled WhatsApp reminder for new user ${userData.name} - ${screening.name} (Job ID: ${jobId})`);
+
             } catch (error) {
               console.error('Error scheduling WhatsApp reminder for new user screening:', error);
             }
@@ -495,26 +428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Send welcome message if phone number is provided
-      if (userData.phoneNumber) {
-        try {
-          const whatsappService = WhatsAppService.getInstance();
-          const welcomeSuccess = await whatsappService.sendWelcomeMessage(
-            userData.phoneNumber,
-            userData.name
-          );
-
-          if (welcomeSuccess) {
-            console.log(`✅ Welcome message sent to new user: ${userData.name} (${userData.phoneNumber})`);
-          } else {
-            console.log(`⚠️ Failed to send welcome message to: ${userData.name} (${userData.phoneNumber})`);
-          }
-        } catch (error) {
-          console.error('Error sending welcome message during user creation:', error);
-        }
-      }
-
-      res.json(user);
+      res.json({ id: user.id });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid user data", errors: error.errors });
@@ -525,7 +439,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update user profile
-  app.patch("/api/users/:id", async (req, res) => {
+  app.patch("/api/users/:id", authenticatePatient, requirePatientOwner, async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
 
@@ -538,7 +452,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .replace(/[\u200E\u200F\u202A-\u202E]/g, ''); // Remove RTL/LTR marks
       }
 
-      const updates = insertUserSchema.partial().parse(normalizedUpdates);
+      const updates = insertUserSchema.omit({ isAdmin: true, email: true, password: true }).partial().parse(normalizedUpdates);
       const user = await storage.updateUser(userId, updates);
 
       if (!user) {
@@ -550,16 +464,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (updates.phoneNumber && updates.phoneNumber !== user.phoneNumber) {
         try {
           const whatsappService = WhatsAppService.getInstance();
-          const welcomeSuccess = await whatsappService.sendWelcomeMessage(
+          await whatsappService.sendWelcomeMessage(
             updates.phoneNumber,
             user.name
           );
 
-          if (welcomeSuccess) {
-            console.log(`✅ Welcome message sent to updated user: ${user.name} (${updates.phoneNumber})`);
-          } else {
-            console.log(`⚠️ Failed to send welcome message to: ${user.name} (${updates.phoneNumber})`);
-          }
 
           // Schedule WhatsApp reminders for existing due screenings
           const userScreenings = await storage.getUserScreenings(user.id);
@@ -568,13 +477,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           for (const userScreening of userScreenings) {
             if (userScreening.status === "due") {
               try {
-                const jobId = await notificationScheduler.scheduleScreeningReminder(
+                await notificationScheduler.scheduleScreeningReminder(
                   user.id,
                   userScreening.screeningId,
                   new Date(userScreening.nextDue),
                   7 // 7 days before due date
                 );
-                console.log(`✅ Scheduled WhatsApp reminder for updated user ${user.name} - Screening ID ${userScreening.screeningId} (Job ID: ${jobId})`);
+
               } catch (error) {
                 console.error(`Error scheduling WhatsApp reminder for user screening ${userScreening.id}:`, error);
               }
@@ -585,7 +494,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      res.json(user);
+      res.json({ id: user.id });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid user data", errors: error.errors });
@@ -596,7 +505,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user with their screenings
-  app.get("/api/users/:id", async (req, res) => {
+  app.get("/api/users/:id", authenticatePatient, requirePatientOwner, async (req, res) => {
     try {
       const userId = parseInt(req.params.id);
       const user = await storage.getUser(userId);
@@ -610,35 +519,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const recommendationService = RecommendationService.getInstance();
       const recommendations = await recommendationService.getRecommendations(user);
 
-      // Also fetch old style screenings for backward compatibility if needed, 
-      // or just return the new format. The requirement implies a change in logic.
-      // However, the frontend might break if we completely remove 'screenings'.
-      // For now, I will return BOTH the new 'recommendations' and the old 'screenings' 
-      // (but 'screenings' might be empty or just raw data if I don't run the old logic).
-
-      // Actually, let's keep the old logic for 'screenings' property to avoid breaking the app completely 
-      // while we migrate, but the user asked to "modify the data in the backend side".
-      // I will return the new structure as 'recommendations' (or 'groupedRecs' as per example).
-      // The example shows:
-      // {
-      //   "groupedRecs": [...]
-      // }
-      // The old response was:
-      // {
-      //   user,
-      //   screenings: [...]
-      // }
-
-      // I will return:
-      // {
-      //   user,
-      //   ...recommendations // spreads groupedRecs
-      // }
-
-      res.json({
-        user,
-        ...recommendations
+      const catalog = new Map((await storage.getScreenings()).map(screening => [screening.id, screening]));
+      const screenings = (await storage.getUserScreenings(userId)).flatMap(row => {
+        const screening = catalog.get(row.screeningId);
+        return screening ? [{ ...row, screening }] : [];
       });
+      res.json({ ...recommendations, screenings });
     } catch (error) {
       console.error('Error fetching user recommendations:', error);
       res.status(500).json({ message: "Internal server error" });
@@ -648,7 +534,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Family member routes
 
   // Get family members for a user
-  app.get("/api/users/:userId/family", async (req, res) => {
+  app.get("/api/users/:userId/family", authenticatePatient, requirePatientOwner, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       const familyMembers = await storage.getFamilyMembers(userId);
@@ -659,7 +545,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create a family member
-  app.post("/api/users/:userId/family", async (req, res) => {
+  app.post("/api/users/:userId/family", authenticatePatient, requirePatientOwner, async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
       // Map nested fields to flat fields for smoking and sexual activity
@@ -677,16 +563,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (familyMemberData.phoneNumber) {
         try {
           const whatsappService = WhatsAppService.getInstance();
-          const welcomeSuccess = await whatsappService.sendWelcomeMessage(
+          await whatsappService.sendWelcomeMessage(
             familyMemberData.phoneNumber,
             familyMemberData.name
           );
 
-          if (welcomeSuccess) {
-            console.log(`✅ Welcome message sent to new family member: ${familyMemberData.name} (${familyMemberData.phoneNumber})`);
-          } else {
-            console.log(`⚠️ Failed to send welcome message to family member: ${familyMemberData.name} (${familyMemberData.phoneNumber})`);
-          }
 
           // Schedule WhatsApp reminders for existing due screenings
           // First, we need to generate the screenings by calling the screening calculation logic
@@ -744,13 +625,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (status === "due") {
                 try {
                   const nextDue = new Date(targetYear, 0, 1); // January 1st of target year
-                  const jobId = await notificationScheduler.scheduleFamilyMemberScreeningReminder(
+                  await notificationScheduler.scheduleFamilyMemberScreeningReminder(
                     familyMember.id,
                     screening.id,
                     nextDue,
                     7 // 7 days before due date
                   );
-                  console.log(`✅ Scheduled WhatsApp reminder for new family member ${familyMemberData.name} - Screening: ${screening.name} (Job ID: ${jobId})`);
+
                 } catch (error) {
                   console.error(`Error scheduling WhatsApp reminder for screening ${screening.id}:`, error);
                 }
@@ -775,7 +656,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update a family member
-  app.patch("/api/family/:id", async (req, res) => {
+  app.patch("/api/family/:id", authenticatePatient, requireFamilyOwner, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       // Map nested fields to flat fields for smoking and sexual activity
@@ -785,7 +666,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         smokingDuration: req.body.smokingDetails?.duration,
         sexualPartnerCount: req.body.sexualActivityDetails?.partnerCount,
       };
-      const updates = insertFamilyMemberSchema.partial().parse(mappedBody);
+      const updates = insertFamilyMemberSchema.omit({ userId: true }).partial().parse(mappedBody);
 
       // Get original family member to compare phone numbers
       const originalFamilyMember = await storage.getFamilyMember(id);
@@ -800,16 +681,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (updates.phoneNumber && originalFamilyMember && updates.phoneNumber !== originalFamilyMember.phoneNumber) {
         try {
           const whatsappService = WhatsAppService.getInstance();
-          const welcomeSuccess = await whatsappService.sendWelcomeMessage(
+          await whatsappService.sendWelcomeMessage(
             updates.phoneNumber,
             familyMember.name
           );
 
-          if (welcomeSuccess) {
-            console.log(`✅ Welcome message sent to updated family member: ${familyMember.name} (${updates.phoneNumber})`);
-          } else {
-            console.log(`⚠️ Failed to send welcome message to family member: ${familyMember.name} (${updates.phoneNumber})`);
-          }
 
           // Schedule WhatsApp reminders for existing due screenings
           const familyScreenings = await storage.getFamilyMemberScreenings(id);
@@ -818,13 +694,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           for (const familyScreening of familyScreenings) {
             if (familyScreening.status === "due") {
               try {
-                const jobId = await notificationScheduler.scheduleFamilyMemberScreeningReminder(
+                await notificationScheduler.scheduleFamilyMemberScreeningReminder(
                   id,
                   familyScreening.screeningId,
                   new Date(familyScreening.nextDue),
                   7 // 7 days before due date
                 );
-                console.log(`✅ Scheduled WhatsApp reminder for updated family member ${familyMember.name} - Screening ID ${familyScreening.screeningId} (Job ID: ${jobId})`);
+
               } catch (error) {
                 console.error(`Error scheduling WhatsApp reminder for family screening ${familyScreening.id}:`, error);
               }
@@ -846,7 +722,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete a family member
-  app.delete("/api/family/:id", async (req, res) => {
+  app.delete("/api/family/:id", authenticatePatient, requireFamilyOwner, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteFamilyMember(id);
@@ -863,7 +739,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get family member screenings (calculate screenings for a family member)
-  app.get("/api/family/:id/screenings", async (req, res) => {
+  app.get("/api/family/:id/screenings", authenticatePatient, requireFamilyOwner, async (req, res) => {
     try {
       const familyMemberId = parseInt(req.params.id);
 
@@ -946,73 +822,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Include all gender-appropriate screenings regardless of age to show "later" screenings
         // We'll filter by age in the status calculation
         return genderMatches;
-      }).map(screening => {
-        // Check if there's an existing family member screening record
-        const existingScreening = existingFamilyScreenings.find(fms => fms.screeningId === screening.id);
-
-        if (existingScreening) {
-          // Dynamically calculate status if not completed
-          let status = existingScreening.status;
-          if (status !== "completed") {
-            // Preserve 'laterRecreated' status for repeatable screenings
-            if (status === "laterRecreated") {
-              // Do not overwrite, just return as is
-              return {
-                ...existingScreening,
-                status,
-                screening
-              };
-            }
-            const now = new Date();
-
-            // For repeatable screenings, use nextDue date to determine status
-            if (screening.frequencyYears > 0) {
-              const nextDue = new Date(existingScreening.nextDue);
-              const oneYearAfterNextDue = new Date(nextDue);
-              oneYearAfterNextDue.setFullYear(nextDue.getFullYear() + 1);
-
-              if (now < nextDue) {
-                status = "later";
-              } else if (now >= nextDue && now < oneYearAfterNextDue) {
-                status = "due";
+      }).flatMap(screening => {
+        const records = existingFamilyScreenings.filter(row => row.screeningId === screening.id);
+        if (records.length > 0) {
+          return records.map(row => {
+            let status = row.status;
+            if (status !== 'completed') {
+              const now = new Date();
+              if (screening.frequencyYears > 0) {
+                const nextDue = new Date(row.nextDue);
+                if (now >= nextDue) status = now < addYears(nextDue, 1) ? 'due' : 'overdue';
+                else if (status !== 'laterRecreated') status = 'later';
               } else {
-                status = "overdue";
-              }
-            } else {
-              // For non-repeatable screenings, use the original age-based logic
-              const birthDate = new Date(familyMember.dateOfBirth);
-              const birthYear = birthDate.getFullYear();
-              const currentYear = now.getFullYear();
-              const targetYear = birthYear + screening.startAge;
-
-              if (currentYear < targetYear) {
-                status = "later";
-              } else if (currentYear === targetYear || currentYear === targetYear + 1) {
-                status = "due";
-              } else {
-                status = "overdue";
+                const yearsSinceStart = memberAge - screening.startAge;
+                status = yearsSinceStart < 0 ? 'later' : yearsSinceStart < 2 ? 'due' : 'overdue';
               }
             }
-
-            // Update the screening status in the database if it has changed
-            if (status !== existingScreening.status) {
-              storage.updateFamilyMemberScreening(existingScreening.id, {
-                status: status,
-                nextDue: existingScreening.nextDue // Keep the existing nextDue date
-              });
-            }
-          }
-
-          // Return the existing screening record with full details
-          return {
-            id: existingScreening.id,
-            userId: familyMember.userId,
-            screeningId: screening.id,
-            lastCompleted: existingScreening.lastCompleted,
-            nextDue: existingScreening.nextDue,
-            status: status,
-            screening
-          };
+            const recurrence = row.status === 'laterRecreated'
+              ? { familyMemberId: row.familyMemberId, createdAt: row.createdAt }
+              : {};
+            return {
+              ...recurrence,
+              id: row.id,
+              userId: familyMember.userId,
+              screeningId: row.screeningId,
+              lastCompleted: row.lastCompleted,
+              nextDue: row.nextDue,
+              status,
+              screening,
+            };
+          });
         }
 
         // Calculate status for family member (for screenings without records)
@@ -1026,7 +865,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Check if family member is beyond the end age (exclude these screenings)
         if (screening.endAge !== null && memberAge > screening.endAge) {
-          return null; // Will be filtered out
+          return [];
         }
 
         // Determine status based on current date vs target date
@@ -1040,7 +879,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status = "overdue";
         }
 
-        return {
+        return [{
           id: 0, // No user screening ID for family members without records
           userId: familyMember.userId,
           screeningId: screening.id,
@@ -1048,8 +887,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           nextDue: nextDue.toISOString(),
           status,
           screening
-        };
-      }).filter(screening => screening !== null); // Remove screenings beyond end age
+        }];
+      });
 
       // Calculate BMI if height and weight are available
       let bmiInfo = null;
@@ -1082,7 +921,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new screening (admin)
-  app.post("/api/screenings", async (req, res) => {
+  app.post("/api/screenings", authenticateAdmin, async (req, res) => {
     try {
       const screeningData = insertScreeningSchema.parse(req.body);
       const screening = await storage.createScreening(screeningData);
@@ -1144,7 +983,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update screening (admin)
-  app.put("/api/screenings/:id", async (req, res) => {
+  app.put("/api/screenings/:id", authenticateAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const updates = insertScreeningSchema.partial().parse(req.body);
@@ -1166,7 +1005,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Delete screening (admin)
-  app.delete("/api/screenings/:id", async (req, res) => {
+  app.delete("/api/screenings/:id", authenticateAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await storage.deleteScreening(id);
@@ -1182,228 +1021,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  const completedAtSchema = z.string().datetime({ offset: true }).nullish();
+
   // Update user screening status
-  app.put("/api/user-screenings/:id", async (req, res) => {
+  app.put("/api/user-screenings/:id", authenticatePatient, async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const updates = insertUserScreeningSchema.partial().parse(req.body);
-      console.log(`[PUT /api/user-screenings/${id}] Received updates:`, updates);
-
-      // Get the current screening to check frequency
-      const currentScreening = await storage.getUserScreeningById(id);
-      console.log(`[PUT /api/user-screenings/${id}] Current screening:`, currentScreening);
-      if (!currentScreening) {
-        console.log(`[PUT /api/user-screenings/${id}] User screening not found`);
-        res.status(404).json({ message: "User screening not found" });
-        return;
+      const id = Number(req.params.id);
+      const updates = insertUserScreeningSchema.pick({ lastCompleted: true, nextDue: true, status: true }).partial().parse(req.body);
+      const current = await storage.getUserScreeningById(id);
+      if (!current || current.userId !== res.locals.patientId) {
+        return res.status(404).json({ message: "User screening not found" });
       }
 
-      // Get the screening details to check frequency
-      const screening = await storage.getScreening(currentScreening.screeningId);
-      console.log(`[PUT /api/user-screenings/${id}] Screening details:`, screening);
-      if (!screening) {
-        console.log(`[PUT /api/user-screenings/${id}] Screening not found`);
-        res.status(404).json({ message: "Screening not found" });
-        return;
+      if (updates.status !== 'completed') {
+        const updated = await storage.updateUserScreening(id, updates);
+        if (!updated) return res.status(404).json({ message: "User screening not found" });
+        return res.json(updated);
       }
 
-      // Update the screening status in the database
-      const updatedScreening = await storage.updateUserScreening(id, updates);
-      console.log(`[PUT /api/user-screenings/${id}] Updated screening:`, updatedScreening);
-      if (!updatedScreening) {
-        console.log(`[PUT /api/user-screenings/${id}] User screening not found after update`);
-        res.status(404).json({ message: "User screening not found" });
-        return;
-      }
+      const screening = await storage.getScreening(current.screeningId);
+      if (!screening) return res.status(404).json({ message: "Screening not found" });
 
-      // If completing a screening and it has a frequency
-      if (updates.status === 'completed' && screening.frequencyYears > 0) {
-        // Check for existing future screening
-        const existingScreenings = await storage.getUserScreenings(currentScreening.userId);
-        const hasFutureScreening = existingScreenings.some(us =>
-          us.screeningId === screening.id &&
-          us.status === 'later' &&
-          us.id !== id
-        );
+      const completedAt = new Date(completedAtSchema.parse(updates.lastCompleted) ?? Date.now());
+      const appointmentDue = screening.frequencyYears > 0 ? addYears(completedAt, screening.frequencyYears) : null;
+      const result = await recordScreeningCompletion({
+        kind: 'personal', ownerId: current.userId, screeningId: screening.id, recordId: id,
+        completedAt: completedAt.toISOString(), appointmentDue: appointmentDue?.toISOString() ?? null,
+      });
+      if (!result) return res.status(404).json({ message: "User screening not found" });
 
-        if (hasFutureScreening) {
-          console.log(`[PUT /api/user-screenings/${id}] Not creating repeatable screening: another future screening exists`);
-          res.status(400).json({
-            message: "You already have a future test scheduled. Please complete your current tests first.",
-            error: "FUTURE_TEST_EXISTS"
-          });
-          return;
-        }
-
-        // Calculate the next due date based on the current date
-        const nextDueDate = new Date();
-        nextDueDate.setFullYear(nextDueDate.getFullYear() + screening.frequencyYears);
-
-        console.log(`[PUT /api/user-screenings/${id}] Creating repeatable screening with nextDue: ${nextDueDate.toISOString()}, status: laterRecreated`);
-        // Create the next screening with the calculated next due date
-        const newScreening = await storage.createUserScreening({
-          userId: currentScreening.userId,
-          screeningId: screening.id,
-          lastCompleted: null,
-          nextDue: nextDueDate.toISOString(),
-          status: "laterRecreated" // Set new screenings as "laterRecreated" for recreated tests
-        });
-
-        // Schedule WhatsApp reminder if user has phone number
+      const { scheduledNext, ...completed } = result;
+      if (scheduledNext && appointmentDue) {
         try {
-          const user = await storage.getUser(currentScreening.userId);
-          if (user && user.phoneNumber) {
-            const notificationScheduler = NotificationScheduler.getInstance();
-            const jobId = await notificationScheduler.scheduleScreeningReminder(
-              currentScreening.userId,
-              screening.id,
-              nextDueDate,
-              7 // 7 days before due date
-            );
-            console.log(`✅ Scheduled WhatsApp reminder for user ${user.name} - ${screening.name} (Job ID: ${jobId})`);
+          const user = await storage.getUser(current.userId);
+          if (user?.phoneNumber) {
+            await notificationScheduler.scheduleScreeningReminder(current.userId, screening.id, appointmentDue, 7);
           }
         } catch (error) {
-          console.error('Error scheduling WhatsApp reminder for user screening:', error);
+          console.error('Error scheduling user screening reminder:', error);
         }
-
-        // Delete the completed screening
-        await storage.deleteUserScreening(id);
-      } else if (updates.status === 'completed' && screening.frequencyYears === 0) {
-        // For non-repeatable screenings, just mark as completed and don't create a new one
-        console.log(`[PUT /api/user-screenings/${id}] Non-repeatable screening marked as completed, no new screening created`);
       }
-      res.json(updatedScreening);
+      res.json(completed);
     } catch (error) {
-      console.error(`[PUT /api/user-screenings/:id] Error:`, error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid data", errors: error.errors });
       } else {
+        console.error('Error updating user screening:', error);
         res.status(500).json({ message: "Internal server error" });
       }
     }
   });
 
   // Mark family member screening as completed
-  app.post("/api/family/:familyId/screenings/:screeningId/complete", async (req, res) => {
+  app.post("/api/family/:familyId/screenings/:screeningId/complete", authenticatePatient, requireFamilyOwner, async (req, res) => {
     try {
-      const familyId = parseInt(req.params.familyId);
-      const screeningId = parseInt(req.params.screeningId);
-      const { lastCompleted, nextDue, status } = insertFamilyMemberScreeningSchema.partial().parse(req.body);
-
-      // Get the family member to verify it exists
+      const familyId = Number(req.params.familyId);
+      const screeningId = Number(req.params.screeningId);
+      const { lastCompleted, screeningRecordId } = z.object({
+        lastCompleted: completedAtSchema,
+        screeningRecordId: z.number().int().nonnegative().optional(),
+      }).parse(req.body ?? {});
       const familyMember = await storage.getFamilyMember(familyId);
-      if (!familyMember) {
-        res.status(404).json({ message: "Family member not found" });
-        return;
-      }
-
-      // Get the screening to verify it exists
+      if (!familyMember) return res.status(404).json({ message: "Family member not found" });
       const screening = await storage.getScreening(screeningId);
-      if (!screening) {
-        res.status(404).json({ message: "Screening not found" });
-        return;
-      }
+      if (!screening) return res.status(404).json({ message: "Screening not found" });
 
-      // Get existing family member screening records
-      const existingFamilyScreenings = await storage.getFamilyMemberScreenings(familyId);
-      const existingScreening = existingFamilyScreenings.find(fms => fms.screeningId === screeningId);
+      const completedAt = new Date(lastCompleted ?? Date.now());
+      const appointmentDue = screening.frequencyYears > 0 ? addYears(completedAt, screening.frequencyYears) : null;
+      const initialDue = new Date(parseISO(familyMember.dateOfBirth).getFullYear() + screening.startAge, 0, 1);
+      const result = await recordScreeningCompletion({
+        kind: 'family', ownerId: familyId, screeningId, recordId: screeningRecordId,
+        completedAt: completedAt.toISOString(), appointmentDue: appointmentDue?.toISOString() ?? null,
+        initialDue: screeningRecordId ? undefined : initialDue.toISOString(),
+      });
+      if (!result) return res.status(404).json({ message: "Family member screening not found" });
 
-      // Create or update the family member screening record
-      let familyScreening;
-      if (existingScreening) {
-        familyScreening = await storage.updateFamilyMemberScreening(existingScreening.id, {
-          lastCompleted: lastCompleted || new Date().toISOString(),
-          nextDue: existingScreening.nextDue, // Keep the existing next due date
-          status: status || "completed"
-        });
-      } else {
-        // For new screenings, calculate based on age
-        const birthDate = new Date(familyMember.dateOfBirth);
-        const birthYear = birthDate.getFullYear();
-        const targetYear = birthYear + screening.startAge;
-        const nextDue = new Date(targetYear, 0, 1); // January 1st of target year
-
-        familyScreening = await storage.createFamilyMemberScreening({
-          familyMemberId: familyId,
-          screeningId: screeningId,
-          lastCompleted: lastCompleted || new Date().toISOString(),
-          nextDue: nextDue.toISOString(),
-          status: status || "completed"
-        });
-      }
-
-      if (!familyScreening) {
-        res.status(500).json({ message: "Failed to create or update family member screening" });
-        return;
-      }
-
-      // If completing a screening and it has a frequency, create the next screening
-      if (screening.frequencyYears > 0) {
-        // Check for existing future screening
-        const hasFutureScreening = existingFamilyScreenings.some(fms =>
-          fms.screeningId === screening.id &&
-          fms.status === 'later' &&
-          fms.id !== familyScreening.id
-        );
-
-        if (hasFutureScreening) {
-          console.log(`[POST /api/family/${familyId}/screenings/${screeningId}/complete] Not creating repeatable screening: another future screening exists`);
-          res.status(400).json({
-            message: "You already have a future test scheduled. Please complete your current tests first.",
-            error: "FUTURE_TEST_EXISTS"
-          });
-          return;
-        }
-
-        // Calculate the next due date based on the current date
-        const nextDueDate = new Date();
-        nextDueDate.setFullYear(nextDueDate.getFullYear() + screening.frequencyYears);
-
-        console.log(`[POST /api/family/${familyId}/screenings/${screeningId}/complete] Creating repeatable screening with nextDue: ${nextDueDate.toISOString()}, status: laterRecreated`);
-        // Create the next screening with the calculated next due date
-        const newFamilyScreening = await storage.createFamilyMemberScreening({
-          familyMemberId: familyId,
-          screeningId: screening.id,
-          lastCompleted: null,
-          nextDue: nextDueDate.toISOString(),
-          status: "laterRecreated" // Set new screenings as "laterRecreated" for recreated tests
-        });
-
-        // Schedule WhatsApp reminder if family member has phone number
+      const { scheduledNext, ...completed } = result;
+      if (scheduledNext && appointmentDue && familyMember.phoneNumber) {
         try {
-          if (familyMember.phoneNumber) {
-            const notificationScheduler = NotificationScheduler.getInstance();
-            const jobId = await notificationScheduler.scheduleFamilyMemberScreeningReminder(
-              familyId,
-              screening.id,
-              nextDueDate,
-              7 // 7 days before due date
-            );
-            console.log(`✅ Scheduled WhatsApp reminder for family member ${familyMember.name} - ${screening.name} (Job ID: ${jobId})`);
-          }
+          await notificationScheduler.scheduleFamilyMemberScreeningReminder(familyId, screeningId, appointmentDue, 7);
         } catch (error) {
-          console.error('Error scheduling WhatsApp reminder for family member screening:', error);
+          console.error('Error scheduling family member screening reminder:', error);
         }
-
-        // Delete the completed screening
-        await storage.deleteFamilyMemberScreening(familyScreening.id);
-      } else {
-        console.log(`[POST /api/family/${familyId}/screenings/${screeningId}/complete] Non-repeatable screening marked as completed, no new screening created`);
       }
-
-      res.json(familyScreening);
+      res.json(completed);
     } catch (error) {
-      console.error("Error marking family member screening as completed:", error);
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid data", errors: error.errors });
       } else {
+        console.error('Error completing family member screening:', error);
         res.status(500).json({ message: "Internal server error" });
       }
     }
   });
 
   // Mark family member screening as not completed (uncomplete)
-  app.patch("/api/family/:familyId/screenings/:screeningId/uncomplete", async (req, res) => {
+  app.patch("/api/family/:familyId/screenings/:screeningId/uncomplete", authenticatePatient, requireFamilyOwner, async (req, res) => {
     try {
       const familyId = parseInt(req.params.familyId);
       const screeningId = parseInt(req.params.screeningId);
@@ -1424,7 +1137,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Find the existing family member screening record
       const existingFamilyScreenings = await storage.getFamilyMemberScreenings(familyId);
-      const existingScreening = existingFamilyScreenings.find(fms => fms.screeningId === screeningId);
+      const existingScreening = existingFamilyScreenings
+        .filter(row => row.screeningId === screeningId && row.status === 'completed')
+        .sort((a, b) => (b.lastCompleted ?? '').localeCompare(a.lastCompleted ?? '') || b.id - a.id)[0];
 
       if (!existingScreening) {
         res.status(404).json({ message: "Family member screening record not found" });
@@ -1473,7 +1188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // WhatsApp Notification Routes
-  app.post("/api/notifications/schedule-screening", async (req, res) => {
+  app.post("/api/notifications/schedule-screening", authenticateAdmin, async (req, res) => {
     try {
       const { userId, screeningId, dueDate, reminderDays = 7 } = req.body;
 
@@ -1500,7 +1215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/notifications/schedule-family-screening", async (req, res) => {
+  app.post("/api/notifications/schedule-family-screening", authenticateAdmin, async (req, res) => {
     try {
       const { familyMemberId, screeningId, dueDate, reminderDays = 7 } = req.body;
 
@@ -1527,7 +1242,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/notifications/send-welcome", async (req, res) => {
+  app.post("/api/notifications/send-welcome", authenticateAdmin, async (req, res) => {
     try {
       const { phoneNumber, personName } = req.body;
 
@@ -1552,7 +1267,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/notifications/status", async (req, res) => {
+  app.get("/api/notifications/status", authenticateAdmin, async (req, res) => {
     try {
       const whatsappService = WhatsAppService.getInstance();
       const notificationScheduler = NotificationScheduler.getInstance();
@@ -1573,7 +1288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Schedule WhatsApp reminders for all due screenings of a user or family member
-  app.post("/api/notifications/schedule-all-reminders", async (req, res) => {
+  app.post("/api/notifications/schedule-all-reminders", authenticateAdmin, async (req, res) => {
     try {
       const { userId, familyMemberId } = req.body;
 
@@ -1752,10 +1467,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Create initial admin user if none exists
   const createInitialAdmin = async () => {
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
+    if (!password) return;
     try {
       const adminExists = await db.query.adminUsers.findFirst();
       if (!adminExists) {
-        const hashedPassword = await bcrypt.hash('admin123', 10);
+        const hashedPassword = await bcrypt.hash(password, 10);
         await db.insert(adminUsers).values({
           username: 'admin',
           password: hashedPassword,

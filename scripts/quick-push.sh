@@ -21,4 +21,4 @@ git push origin main
 echo "✅ Changes pushed to GitHub!"
 echo ""
 echo "💡 Now SSH to your server and run:"
-echo "   cd /path/to/your/app && git pull && npm run build && pm2 restart bioscreen"
+echo "   cd /path/to/your/app && git pull && bun run build && pm2 restart bioscreen"

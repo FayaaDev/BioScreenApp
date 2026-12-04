@@ -1,10 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useColorScheme as useNativeColorScheme } from 'react-native';
 import { configureUILibrary } from '../lib/uiLibConfig';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors as UIColors } from 'react-native-ui-lib';
 
-type Theme = 'zimamDark' | 'zimamLight';
+type Theme = 'bakkerDark' | 'bakkerLight';
 
 interface ThemeContextType {
     theme: Theme;
@@ -16,36 +15,26 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-    const systemScheme = useNativeColorScheme();
-    const [theme, setTheme] = useState<Theme>('zimamDark');
+    const [theme, setTheme] = useState<Theme>('bakkerDark');
 
     useEffect(() => {
-        // Load saved theme or default to system (mapped to zimam)
         const loadTheme = async () => {
             const savedTheme = await AsyncStorage.getItem('app_theme');
-            if (savedTheme === 'zimamDark' || savedTheme === 'zimamLight') {
-                setTheme(savedTheme);
-                configureUILibrary(savedTheme);
-            } else {
-                // Default to dark if system is dark, else light
-                const defaultTheme = systemScheme === 'dark' ? 'zimamDark' : 'zimamLight';
-                // Actually, user wants default to be Dark? "Zimam Dark (Default)" in Colors.ts
-                // Let's stick to saved or default zimamDark
-                setTheme('zimamDark');
-                configureUILibrary('zimamDark');
-            }
+            const restoredTheme = savedTheme?.endsWith('Light') ? 'bakkerLight' : 'bakkerDark';
+            setTheme(restoredTheme);
+            configureUILibrary(restoredTheme);
         };
         loadTheme();
     }, []);
 
     const toggleTheme = async () => {
-        const newTheme = theme === 'zimamDark' ? 'zimamLight' : 'zimamDark';
+        const newTheme = theme === 'bakkerDark' ? 'bakkerLight' : 'bakkerDark';
         setTheme(newTheme);
         configureUILibrary(newTheme);
         await AsyncStorage.setItem('app_theme', newTheme);
     };
 
-    const isDark = theme === 'zimamDark';
+    const isDark = theme === 'bakkerDark';
 
     return (
         <ThemeContext.Provider value={{ theme, isDark, toggleTheme, colors: UIColors }}>

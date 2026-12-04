@@ -27,7 +27,6 @@
   - iPhone 6.7": 1290×2796 pixels
   - iPhone 6.5": 1242×2688 pixels  
   - iPhone 5.5": 1242×2208 pixels
-  - iPad Pro (2nd gen): 2048×2732 pixels
 - [ ] App icon (1024×1024 pixels)
 - [ ] Privacy policy URL (if collecting data)
 - [ ] Support URL
@@ -49,7 +48,7 @@
 
 ### 1. **Install EAS CLI**
 ```bash
-npm install -g @expo/eas-cli
+bun add --global eas-cli
 ```
 
 ### 2. **Login to Expo**
@@ -72,8 +71,6 @@ eas build:configure
 # For iOS
 eas build --platform ios --profile production
 
-# For Android
-eas build --platform android --profile production
 ```
 
 ### 6. **Submit to App Stores**
@@ -81,8 +78,6 @@ eas build --platform android --profile production
 # For iOS (after configuring Apple credentials)
 eas submit --platform ios --profile production
 
-# For Android (after setting up Google Play credentials)
-eas submit --platform android --profile production
 ```
 
 ## 🔧 **Additional Configurations Needed**
@@ -141,5 +136,4 @@ Make sure to provide:
 For future updates:
 - Increment version in `app.json`
 - iOS build numbers auto-increment with EAS
-- Android version codes auto-increment with EAS
 - Update App Store metadata as needed

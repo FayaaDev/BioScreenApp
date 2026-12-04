@@ -1,17 +1,17 @@
 #!/bin/bash
 
-# Script to build and submit Zimam app to Apple App Store
+# Script to build and submit Bakker app to Apple App Store
 # Run this script from the BioScreenMobile directory
 
 set -e
 
-echo "🚀 Zimam - Apple App Store Submission"
+echo "🚀 Bakker - Apple App Store Submission"
 echo "======================================"
 echo ""
 
 # Check if EAS CLI is installed
 if ! command -v eas &> /dev/null; then
-    echo "❌ EAS CLI not found. Please install it with: npm install -g eas-cli"
+    echo "❌ EAS CLI not found. Please install it with: bun add --global eas-cli"
     exit 1
 fi
 
@@ -29,7 +29,7 @@ echo ""
 echo "🔧 Configuring EAS project..."
 if ! eas project:info &> /dev/null; then
     echo "⚠️  EAS project not configured. This will create a new project."
-    echo "   Please answer 'yes' when prompted to create a project for @fayaa/zimam"
+    echo "   Please answer 'yes' when prompted to create a project for @fayaa/recommendations"
     eas project:init || {
         echo "❌ Failed to initialize EAS project"
         exit 1

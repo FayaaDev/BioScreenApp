@@ -1,7 +1,7 @@
+import { format, parseISO } from 'date-fns';
 import React, { useState, useEffect } from 'react';
 import {
   ScrollView,
-  Platform,
   I18nManager,
   KeyboardAvoidingView as RNKeyboardAvoidingView,
   StyleSheet,
@@ -173,7 +173,7 @@ export default function Onboarding() {
             
             // Set tempDate for the date picker if dateOfBirth exists
             if (existingProfile.dateOfBirth) {
-              setTempDate(new Date(existingProfile.dateOfBirth));
+              setTempDate(parseISO(existingProfile.dateOfBirth));
             }
           }
         }
@@ -246,10 +246,10 @@ export default function Onboarding() {
         smokingDetails: formData.smokingDetails,
         isDiabetic: formData.medicalConditions.includes('diabetes'),
         isHypertensive: formData.medicalConditions.includes('hypertension'),
-        isCholesterol: formData.medicalConditions.includes('highBloodPressureReadings'),
+        isCholesterol: false,
         isSmoker: formData.medicalConditions.includes('tobaccoSmoking'),
         isPregnant: formData.isPregnant,
-        isSexuallyActive: formData.isSexuallyActive,
+        isSexuallyActive: formData.medicalConditions.includes('sexualHistory'),
         sexualActivityDetails: formData.sexualActivityDetails,
       });
 
@@ -258,24 +258,6 @@ export default function Onboarding() {
 
       // Sync with backend
       try {
-        await medicalStorage.syncUserProfile(userId, {
-          dateOfBirth: formData.dateOfBirth,
-          gender: formData.gender,
-          height: formData.height,
-          weight: formData.weight,
-          medicalConditions: formData.medicalConditions,
-          smokingDetails: formData.smokingDetails,
-          isDiabetic: formData.medicalConditions.includes('diabetes'),
-          isHypertensive: formData.medicalConditions.includes('hypertension'),
-          isCholesterol: formData.medicalConditions.includes('highBloodPressureReadings'),
-          isSmoker: formData.medicalConditions.includes('tobaccoSmoking'),
-          isPregnant: formData.isPregnant,
-          isSexuallyActive: formData.isSexuallyActive,
-          sexualActivityDetails: formData.sexualActivityDetails,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-
         await medicalStorage.fetchAndSyncScreenings(userId);
       } catch (syncError) {
         console.error('Backend sync failed during onboarding:', syncError);
@@ -317,7 +299,6 @@ export default function Onboarding() {
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
 
-    console.log('Validating form data:', JSON.stringify(formData, null, 2));
 
     if (!formData.gender) {
       newErrors.gender = t('onboarding.validation.gender');
@@ -348,7 +329,6 @@ export default function Onboarding() {
     //   console.log('Validation failed: smoking details missing');
     // }
 
-    console.log('Validation errors:', JSON.stringify(newErrors, null, 2));
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -460,7 +440,7 @@ export default function Onboarding() {
   return (
     <RNKeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={"padding"}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -468,7 +448,7 @@ export default function Onboarding() {
       >
         <Card padding-s5 backgroundColor={Colors.card} br40>
           <View center marginB-s6>
-            <Text h2 zimam-primary center marginB-s2>{t("onboarding.welcomeTitle")}</Text>
+            <Text h2 bakker-primary center marginB-s2>{t("onboarding.welcomeTitle")}</Text>
             <Text body color={Colors.textSecondary} center>
               {t("onboarding.welcomeDesc")}
             </Text>
@@ -534,13 +514,13 @@ export default function Onboarding() {
                   paddingHorizontal: 16,
                 }}
                 onPress={() => {
-                  setTempDate(formData.dateOfBirth ? new Date(formData.dateOfBirth) : new Date());
+                  setTempDate(formData.dateOfBirth ? parseISO(formData.dateOfBirth) : new Date());
                   setShowDatePicker(true);
                 }}
               >
                 <Text style={{ color: formData.dateOfBirth ? Colors.text : Colors.textSecondary, textAlign: 'right', fontFamily: 'ReadexPro', writingDirection: 'rtl' }}>
                   {formData.dateOfBirth
-                    ? new Date(formData.dateOfBirth).toLocaleDateString('ar-EG', {
+                    ? parseISO(formData.dateOfBirth).toLocaleDateString('ar-EG', {
                       year: 'numeric',
                       month: 'long',
                       day: 'numeric',
@@ -548,7 +528,7 @@ export default function Onboarding() {
                     : t('onboarding.selectDate')}
                 </Text>
               </TouchableOpacity>
-              {showDatePicker && Platform.OS === 'ios' && (
+              {showDatePicker && (
                 <Modal
                   visible={showDatePicker}
                   transparent={true}
@@ -587,7 +567,7 @@ export default function Onboarding() {
                             if (tempDate) {
                               setFormData({
                                 ...formData,
-                                dateOfBirth: tempDate.toISOString().split('T')[0],
+                                dateOfBirth: format(tempDate, 'yyyy-MM-dd'),
                               });
                               if (errors.dateOfBirth) {
                                 setErrors({ ...errors, dateOfBirth: undefined });
@@ -601,30 +581,6 @@ export default function Onboarding() {
                     </View>
                   </View>
                 </Modal>
-              )}
-              {showDatePicker && Platform.OS === 'android' && (
-                <DateTimePicker
-                  value={tempDate || new Date()}
-                  mode="date"
-                  display="default"
-                  onChange={(event, selectedDate) => {
-                    setShowDatePicker(false);
-                    if (event.type === 'set' && selectedDate) {
-                      setFormData({
-                        ...formData,
-                        dateOfBirth: selectedDate.toISOString().split('T')[0],
-                      });
-                      if (errors.dateOfBirth) {
-                        setErrors({ ...errors, dateOfBirth: undefined });
-                      }
-                    }
-                  }}
-                  maximumDate={new Date()}
-                  minimumDate={new Date(new Date().setFullYear(new Date().getFullYear() - 120))}
-                  positiveButton={{ label: t("family.confirm"), textColor: Colors.primary }}
-                  negativeButton={{ label: t("common.cancel"), textColor: Colors.error }}
-                  themeVariant="dark"
-                />
               )}
               {errors.dateOfBirth && (
                 <Text error caption marginT-s1>{errors.dateOfBirth}</Text>
@@ -707,7 +663,7 @@ export default function Onboarding() {
             <View marginT-s6 marginB-s4 paddingB-s2 style={{ borderBottomWidth: 1, borderBottomColor: Colors.textSecondary + '40' }}>
               <ArabicText
                 h3
-                zimam-primary
+                bakker-primary
                 center
                 style={{
                   paddingVertical: 4

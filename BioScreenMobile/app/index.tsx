@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LoaderScreen, Colors } from 'react-native-ui-lib';
+import { medicalStorage } from '../lib/medical-storage';
 
 const INTRO_STORAGE_KEY = 'intro_completed';
 
@@ -17,9 +18,9 @@ export default function Index() {
         return;
       }
 
-      // Then check authentication
-      const userId = await AsyncStorage.getItem('healthscreen_user_id');
-      if (userId) {
+      const userId = await AsyncStorage.getItem('local_user_id');
+      if (userId && await medicalStorage.isOnboardingComplete(userId) &&
+          await medicalStorage.getUserProfile(userId)) {
         router.replace('/(tabs)');
       } else {
         router.replace('/onboarding');
@@ -31,4 +32,4 @@ export default function Index() {
   return (
     <LoaderScreen color={Colors.primary} />
   );
-} 
+}

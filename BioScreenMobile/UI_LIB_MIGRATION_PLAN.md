@@ -309,7 +309,7 @@ These components don't have direct UI Lib equivalents and should remain using na
 
 3. **Visual Regression Testing**
    - Compare screenshots before/after
-   - Test on both iOS and Android
+   - Test on iOS
    - Test light and dark modes
    - Test RTL layouts
 
@@ -359,7 +359,6 @@ For each phase, maintain the ability to rollback:
    - Tag releases after each phase
 
 3. **Backup Components**
-   - Keep old components with `.old.tsx` suffix
    - Remove after successful testing
 
 ---

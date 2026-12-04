@@ -39,8 +39,8 @@ Your BioScreen project now has a **unified color system** that ensures consisten
 
 | Color | Hex Value | Usage |
 |-------|-----------|-------|
-| Primary | `#4CCCE6` | Main brand color (cyan/teal) |
-| Primary Shades | 7 shades | From `#004558` to `#4CCCE6` |
+| Primary | `#2c9167` | Main brand color (cyan/teal) |
+| Primary Shades | 7 shades | From `#164633` to `#2c9167` |
 | Secondary | `#202221` | Dark backgrounds |
 | Text | `#ECEDEE` | Primary text color |
 | Text Secondary | `#94a3b8` | Muted/secondary text |
@@ -71,7 +71,7 @@ Your BioScreen project now has a **unified color system** that ensures consisten
 
 ### Web (Tailwind CSS)
 ```tsx
-<button className="bg-zimam-primary text-white">
+<button className="bg-bakker-primary text-white">
   Submit
 </button>
 ```
@@ -110,7 +110,7 @@ You don't need to update everything at once:
    ```
 
 ### For Web Development
-1. Use Tailwind classes: `bg-zimam-primary`, `text-zimam-100`, etc.
+1. Use Tailwind classes: `bg-bakker-primary`, `text-bakker-100`, etc.
 2. Colors automatically match mobile app
 
 ## Developer Notes

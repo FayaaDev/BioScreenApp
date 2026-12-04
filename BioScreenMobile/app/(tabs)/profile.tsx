@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 import React, { useEffect, useState } from "react";
 import {
   ScrollView,
@@ -274,7 +275,7 @@ export default function Profile() {
                     onPress={() => {
                       setTempDate(
                         formData.dateOfBirth
-                          ? new Date(formData.dateOfBirth)
+                          ? parseISO(formData.dateOfBirth)
                           : new Date(),
                       );
                       setShowDatePicker(true);
@@ -289,7 +290,7 @@ export default function Profile() {
                         }}
                       >
                         {formData.dateOfBirth
-                          ? new Date(formData.dateOfBirth).toLocaleDateString(
+                          ? parseISO(formData.dateOfBirth).toLocaleDateString(
                             isRTL ? "ar-EG" : "en-US",
                             {
                               year: "numeric",
@@ -342,7 +343,7 @@ export default function Profile() {
                                 if (tempDate) {
                                   setFormData({
                                     ...formData,
-                                    dateOfBirth: tempDate.toISOString().split('T')[0],
+                                    dateOfBirth: format(tempDate, 'yyyy-MM-dd'),
                                   });
                                 }
                                 setShowDatePicker(false);
@@ -358,7 +359,7 @@ export default function Profile() {
               ) : (
                 <Text text70 center marginV-s1 style={{ fontFamily: 'ReadexPro', color: Colors.text }}>
                   {formData.dateOfBirth
-                    ? new Date(formData.dateOfBirth).toLocaleDateString(
+                    ? parseISO(formData.dateOfBirth).toLocaleDateString(
                       isRTL ? "ar-EG" : "en-US",
                       {
                         year: "numeric",

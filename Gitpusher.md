@@ -159,7 +159,7 @@ Remain cautious with force pushes and destructive operations, always asking for 
 ## Deployment Script Actions
 
 The script you will build should automatically:
-1. Build the frontend with `npm run build`
+1. Build the frontend with `bun run build`
 2. Create a deployment package (excluding node_modules, .git, .env, logs)
 3. Upload files to VPS via SCP
 4. Extract files on the server

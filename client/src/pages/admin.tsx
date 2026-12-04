@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,11 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Plus, Edit, Trash2, Shield, BookOpen } from "lucide-react";
+import { Plus, Edit, Trash2, Shield, BookOpen } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Screening, InsertScreening, EducationalContent, InsertEducationalContent } from "@shared/schema";
-import { useTranslation } from "react-i18next";
 
 interface AdminUser {
   id: number;
@@ -24,7 +22,6 @@ interface AdminUser {
 }
 
 export default function Admin() {
-  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -63,8 +60,6 @@ export default function Admin() {
     isActive: true,
   });
   
-  const { t } = useTranslation();
-
   const { data: screenings = [], isLoading: screeningsLoading } = useQuery<Screening[]>({
     queryKey: ["/api/screenings"],
   });
@@ -155,6 +150,7 @@ export default function Admin() {
         
         const uploadResponse = await fetch('/api/upload-icon', {
           method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('adminToken')}` },
           body: formData,
         });
         
@@ -327,8 +323,7 @@ export default function Admin() {
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
     setIsAuthenticated(false);
-    queryClient.invalidateQueries({ queryKey: ['/api/auth/me'] });
-    setLocation('/');
+    queryClient.removeQueries({ queryKey: ['/api/admin/educational-content'] });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -446,6 +441,7 @@ export default function Admin() {
         
         const uploadResponse = await fetch('/api/upload-icon', {
           method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('adminToken')}` },
           body: formData,
         });
         
@@ -523,7 +519,7 @@ export default function Admin() {
 
   if (isLoadingAuth) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{background: 'linear-gradient(135deg, #003848 0%, #202221 50%, #4CCCE6 100%)'}}>
+      <div className="min-h-screen flex items-center justify-center" style={{background: 'linear-gradient(135deg, #10382a 0%, #202221 50%, #2c9167 100%)'}}>
         <p style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>جاري التحميل...</p>
       </div>
     );
@@ -531,13 +527,13 @@ export default function Admin() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4" dir="rtl" style={{background: 'linear-gradient(135deg, #003848 0%, #202221 50%, #4CCCE6 100%)', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+      <div className="min-h-screen flex items-center justify-center p-4" dir="rtl" style={{background: 'linear-gradient(135deg, #10382a 0%, #202221 50%, #2c9167 100%)', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
         <div className="max-w-md w-full space-y-8">
           <div className="text-center">
             <div className="flex items-center justify-center gap-2 mb-4">
-              <Shield className="w-10 h-10" style={{color: '#4CCCE6'}} />
-              <h1 className="text-3xl font-bold" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
-                زمِامـ
+              <Shield className="w-10 h-10" style={{color: '#2c9167'}} />
+              <h1 className="text-3xl font-bold" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                بكّر
               </h1>
             </div>
             <h2 className="text-xl font-semibold mb-2" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
@@ -545,7 +541,7 @@ export default function Admin() {
             </h2>
             <p className="text-sm" style={{color: '#94a3b8', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لوحة التحكم </p>
           </div>
-          <div className="p-8 rounded-xl shadow-2xl" style={{backgroundColor: '#2E3130', border: '1px solid #045468'}}>
+          <div className="p-8 rounded-xl shadow-2xl" style={{backgroundColor: '#2E3130', border: '1px solid #18523b'}}>
             <form className="space-y-6" onSubmit={handleLogin}>
               <div className="space-y-4">
                 <div>
@@ -559,7 +555,7 @@ export default function Admin() {
                     onChange={(e) => setUsername(e.target.value)}
                     className="mt-1 text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', borderRadius: '8px', padding: '12px', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', borderRadius: '8px', padding: '12px', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
                 <div>
@@ -573,7 +569,7 @@ export default function Admin() {
                     onChange={(e) => setPassword(e.target.value)}
                     className="mt-1 text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', borderRadius: '8px', padding: '12px', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', borderRadius: '8px', padding: '12px', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
               </div>
@@ -584,7 +580,7 @@ export default function Admin() {
                   className="w-full"
                   variant="ghost"
                   disabled={loginMutation.isPending}
-                  style={{color: '#ECEDEE', borderRadius: '8px', padding: '12px', fontSize: '16px', fontWeight: '600', fontFamily: 'Readex Pro, Arial, sans-serif', border: '1px solid #045468', cursor: 'pointer', opacity: loginMutation.isPending ? '0.7' : '1'}}
+                  style={{color: '#ECEDEE', borderRadius: '8px', padding: '12px', fontSize: '16px', fontWeight: '600', fontFamily: 'Readex Pro, Arial, sans-serif', border: '1px solid #18523b', cursor: 'pointer', opacity: loginMutation.isPending ? '0.7' : '1'}}
                 >
                   {loginMutation.isPending ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
                 </Button>
@@ -597,7 +593,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen p-4" dir="rtl" style={{background: 'linear-gradient(135deg, #202221 0%, #003848 50%, #045468 100%)', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+    <div className="min-h-screen p-4" dir="rtl" style={{background: 'linear-gradient(135deg, #202221 0%, #10382a 50%, #18523b 100%)', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 mb-6 p-4 rounded-lg" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', backdropFilter: 'blur(10px)'}}>
@@ -609,23 +605,14 @@ export default function Admin() {
           >
             تسجيل الخروج
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => setLocation("/")}
-            className="flex items-center gap-2 flex-row-reverse"
-            style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif', fontWeight: '600'}}
-          >
-            <ArrowLeft className="w-4 h-4 rotate-180" />
-            العودة للرئيسية
-          </Button>
         </div>
 
         {/* Title */}
-        <div className="text-center mb-8 p-6 rounded-xl" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', backdropFilter: 'blur(10px)', border: '1px solid #045468'}}>
+        <div className="text-center mb-8 p-6 rounded-xl" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', backdropFilter: 'blur(10px)', border: '1px solid #18523b'}}>
           <div className="flex items-center justify-center gap-3 mb-3">
-            <Shield className="w-8 h-8" style={{color: '#4CCCE6'}} />
-            <h1 className="text-3xl font-bold" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
-              زمِامـ
+            <Shield className="w-8 h-8" style={{color: '#2c9167'}} />
+            <h1 className="text-3xl font-bold" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+              بكّر
             </h1>
           </div>
           <h2 className="text-xl font-semibold mb-2" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لوحة إدارة الفحوصات الطبية</h2>
@@ -635,13 +622,13 @@ export default function Admin() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {statsData.map((stat, index) => (
-            <Card key={index} style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+            <Card key={index} style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
               <CardContent className="p-4 text-center">
                 <div className="text-2xl mb-2">{stat.icon}</div>
-                <div className="text-2xl font-bold" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                <div className="text-2xl font-bold" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                   {stat.value}
                 </div>
-                <p className="text-sm" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                <p className="text-sm" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                   {stat.title}
                 </p>
               </CardContent>
@@ -652,7 +639,7 @@ export default function Admin() {
         {/* Tabs */}
         <div className="mb-8">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2" style={{backgroundColor: 'rgba(46, 49, 48, 0.9)', border: '1px solid #045468'}}>
+            <TabsList className="grid w-full grid-cols-2" style={{backgroundColor: 'rgba(46, 49, 48, 0.9)', border: '1px solid #18523b'}}>
               <TabsTrigger value="screenings" className="flex items-center gap-2" style={{fontFamily: 'Readex Pro, Arial, sans-serif', color: '#ECEDEE', backgroundColor: 'transparent'}}>
                 <Shield className="w-4 h-4" />
                 الفحوصات الطبية
@@ -681,18 +668,18 @@ export default function Admin() {
                 
                 {screeningsLoading ? (
                   <div className="text-center py-8">
-                    <p style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>جاري تحميل الفحوصات...</p>
+                    <p style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>جاري تحميل الفحوصات...</p>
                   </div>
                 ) : !screenings || screenings.length === 0 ? (
-                  <Card style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+                  <Card style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
                     <CardContent className="p-6 text-center">
-                      <p style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لا توجد فحوصات طبية.</p>
+                      <p style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لا توجد فحوصات طبية.</p>
                     </CardContent>
                   </Card>
                 ) : (
                   <div className="grid gap-4">
                     {screenings.map((screening: Screening) => (
-                      <Card key={screening.id} className="p-4" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+                      <Card key={screening.id} className="p-4" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
                         <div className="flex items-start justify-between">
                           <div className="flex gap-2">
                             <Button 
@@ -715,11 +702,11 @@ export default function Admin() {
                           </div>
                           <div className="flex-1 mr-4">
                             <div className="mb-2 text-right">
-                              <h4 className="font-semibold text-right mb-2" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{screening.name}</h4>
+                              <h4 className="font-semibold text-right mb-2" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{screening.name}</h4>
                               <div className="flex items-center gap-2 justify-end">
                                 <Badge 
                                   variant={screening.isActive ? "default" : "secondary"}
-                                  style={{backgroundColor: screening.isActive ? '#045468' : '#444947', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                                  style={{backgroundColor: screening.isActive ? '#18523b' : '#444947', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                                 >
                                   {screening.isActive ? "نشط" : "غير نشط"}
                                 </Badge>
@@ -728,15 +715,15 @@ export default function Admin() {
                                     screening.priority === "strongly_recommended" ? "destructive" :
                                     screening.priority === "recommended" ? "default" : "secondary"
                                   }
-                                  style={{backgroundColor: screening.priority === "strongly_recommended" ? '#ef4444' : screening.priority === "recommended" ? '#4CCCE6' : '#94a3b8', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                                  style={{backgroundColor: screening.priority === "strongly_recommended" ? '#ef4444' : screening.priority === "recommended" ? '#2c9167' : '#94a3b8', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                                 >
                                   {screening.priority === "strongly_recommended" ? "موصى به بشدة" :
                                    screening.priority === "recommended" ? "موصى به" : "اختياري"}
                                 </Badge>
                               </div>
                             </div>
-                            <p className="text-sm mb-2 text-right" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{screening.description}</p>
-                            <div className="flex gap-4 text-xs justify-end" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                            <p className="text-sm mb-2 text-right" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{screening.description}</p>
+                            <div className="flex gap-4 text-xs justify-end" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                               <span>التكرار: كل {screening.frequencyYears} سنة</span>
                               <span>العمر: {screening.startAge}{screening.endAge ? `-${screening.endAge}` : '+'}</span>
                               <span>الجنس: {screening.genderApplicable}</span>
@@ -769,18 +756,18 @@ export default function Admin() {
                 
                 {educationalContentLoading ? (
                   <div className="text-center py-8">
-                    <p style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>جاري تحميل المحتوى التعليمي...</p>
+                    <p style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>جاري تحميل المحتوى التعليمي...</p>
                   </div>
                 ) : !educationalContent || educationalContent.length === 0 ? (
-                  <Card style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+                  <Card style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
                     <CardContent className="p-6 text-center">
-                      <p style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لا يوجد محتوى تعليمي.</p>
+                      <p style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>لا يوجد محتوى تعليمي.</p>
                     </CardContent>
                   </Card>
                 ) : (
                   <div className="grid gap-4">
                     {educationalContent.map((content) => (
-                      <Card key={content.id} className="p-4" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+                      <Card key={content.id} className="p-4" style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
                         <div className="flex items-start justify-between">
                           <div className="flex gap-2">
                             <Button 
@@ -806,18 +793,18 @@ export default function Admin() {
                           </div>
                           <div className="flex-1 text-right mr-4">
                             <div className="mb-2 text-right">
-                              <h4 className="font-semibold text-right mb-2" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{content.title}</h4>
+                              <h4 className="font-semibold text-right mb-2" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{content.title}</h4>
                               <div className="flex items-center gap-2 justify-end">
                                 <Badge 
                                   variant={content.isActive ? "default" : "secondary"}
-                                  style={{backgroundColor: content.isActive ? '#045468' : '#444947', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                                  style={{backgroundColor: content.isActive ? '#18523b' : '#444947', color: '#fff', border: 'none', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                                 >
                                   {content.isActive ? "نشط" : "غير نشط"}
                                 </Badge>
                               </div>
                             </div>
-                            <p className="text-sm mb-2 text-right" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{content.content}</p>
-                            <div className="flex gap-4 text-xs justify-end" style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                            <p className="text-sm mb-2 text-right" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>{content.content}</p>
+                            <div className="flex gap-4 text-xs justify-end" style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                               <span>الفئة: {content.category}</span>
                             </div>
                           </div>
@@ -833,9 +820,9 @@ export default function Admin() {
 
         {/* Dialogs */}
         <Dialog open={isAddEducationalDialogOpen} onOpenChange={setIsAddEducationalDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
             <DialogHeader>
-              <DialogTitle style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>إضافة محتوى تعليمي جديد</DialogTitle>
+              <DialogTitle style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>إضافة محتوى تعليمي جديد</DialogTitle>
             </DialogHeader>
             
             <form onSubmit={handleEducationalSubmit} className="space-y-4 pb-4">
@@ -850,7 +837,7 @@ export default function Admin() {
                     className="text-right"
                     dir="rtl"
                     required
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
                 
@@ -860,10 +847,10 @@ export default function Admin() {
                     value={newEducationalContent.category} 
                     onValueChange={(value) => setNewEducationalContent({...newEducationalContent, category: value})}
                   >
-                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                       <SelectValue placeholder="اختر الفئة" />
                     </SelectTrigger>
-                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                       <SelectItem value="men" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>صحة الرجل</SelectItem>
                       <SelectItem value="women" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}> صحة المرأة</SelectItem>
                       <SelectItem value="general" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>فحوصات عامة</SelectItem>
@@ -883,7 +870,7 @@ export default function Admin() {
                   className="text-right"
                   dir="rtl"
                   required
-                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                 />
               </div>
 
@@ -919,9 +906,9 @@ export default function Admin() {
         </Dialog>
 
         <Dialog open={isEditEducationalDialogOpen} onOpenChange={setIsEditEducationalDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
             <DialogHeader>
-              <DialogTitle style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>تعديل المحتوى التعليمي</DialogTitle>
+              <DialogTitle style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>تعديل المحتوى التعليمي</DialogTitle>
             </DialogHeader>
             
             {editingEducationalContent && (
@@ -937,7 +924,7 @@ export default function Admin() {
                     className="text-right"
                     dir="rtl"
                     required
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
                 
@@ -947,10 +934,10 @@ export default function Admin() {
                     value={editingEducationalContent.category} 
                     onValueChange={(value) => setEditingEducationalContent({...editingEducationalContent, category: value})}
                   >
-                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                       <SelectValue placeholder="اختر الفئة" />
                     </SelectTrigger>
-                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                       <SelectItem value="men" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>صحة الرجل</SelectItem>
                       <SelectItem value="women" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}> صحة المرأة</SelectItem>
                       <SelectItem value="general" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>فحوصات عامة</SelectItem>
@@ -970,7 +957,7 @@ export default function Admin() {
                   className="text-right"
                   dir="rtl"
                   required
-                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                 />
               </div>
 
@@ -1008,9 +995,9 @@ export default function Admin() {
 
         {/* Edit Screening Dialog */}
         <Dialog open={isEditScreeningDialogOpen} onOpenChange={setIsEditScreeningDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
             <DialogHeader>
-              <DialogTitle style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>تعديل الفحص الطبي</DialogTitle>
+              <DialogTitle style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>تعديل الفحص الطبي</DialogTitle>
             </DialogHeader>
             
             {editingScreening && (
@@ -1026,7 +1013,7 @@ export default function Admin() {
                       className="text-right"
                       dir="rtl"
                       required
-                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                     />
                   </div>
                   
@@ -1036,10 +1023,10 @@ export default function Admin() {
                       value={editingScreening.category} 
                       onValueChange={(value) => setEditingScreening({...editingScreening, category: value})}
                     >
-                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                         <SelectValue placeholder="اختر الفئة" />
                       </SelectTrigger>
-                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                         <SelectItem value="cardiovascular" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>القلب والأوعية الدموية</SelectItem>
                         <SelectItem value="cancer screening" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>فحص السرطان</SelectItem>
                         <SelectItem value="bone health" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>صحة العظام</SelectItem>
@@ -1062,7 +1049,7 @@ export default function Admin() {
                     className="min-h-[100px] text-right"
                     dir="rtl"
                     required
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
 
@@ -1073,10 +1060,10 @@ export default function Admin() {
                       value={editingScreening.genderApplicable} 
                       onValueChange={(value: "male" | "female" | "both") => setEditingScreening({...editingScreening, genderApplicable: value})}
                     >
-                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                         <SelectItem value="both" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>كلاهما</SelectItem>
                         <SelectItem value="male" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>ذكور فقط</SelectItem>
                         <SelectItem value="female" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>إناث فقط</SelectItem>
@@ -1096,7 +1083,7 @@ export default function Admin() {
                       className="text-right"
                       dir="rtl"
                       required
-                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                     />
                   </div>
                 </div>
@@ -1113,7 +1100,7 @@ export default function Admin() {
                       max="120"
                       className="text-right"
                       dir="rtl"
-                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                     />
                   </div>
 
@@ -1123,10 +1110,10 @@ export default function Admin() {
                       value={editingScreening.priority} 
                       onValueChange={(value: "strongly_recommended" | "recommended" | "optional") => setEditingScreening({...editingScreening, priority: value})}
                     >
-                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                      <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                      <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                         <SelectItem value="strongly_recommended" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>موصى به بشدة</SelectItem>
                         <SelectItem value="recommended" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>موصى به</SelectItem>
                         <SelectItem value="optional" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>اختياري</SelectItem>
@@ -1156,7 +1143,7 @@ export default function Admin() {
                       max="50"
                       className="text-right"
                       dir="rtl"
-                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                      style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                     />
                   </div>
                 )}
@@ -1170,7 +1157,7 @@ export default function Admin() {
                     onChange={(e) => setEditSelectedIcon(e.target.files?.[0] || null)}
                     className="text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                   {editingScreening.iconUrl && !editSelectedIcon && (
                     <div className="mt-2">
@@ -1193,7 +1180,7 @@ export default function Admin() {
                     placeholder="مثال: SMOKER_ONLY"
                     className="text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
 
@@ -1226,9 +1213,9 @@ export default function Admin() {
 
         {/* Add Screening Dialog */}
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468', backdropFilter: 'blur(10px)'}}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl" style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b', backdropFilter: 'blur(10px)'}}>
             <DialogHeader>
-              <DialogTitle style={{color: '#4CCCE6', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>إضافة فحص طبي جديد</DialogTitle>
+              <DialogTitle style={{color: '#2c9167', fontFamily: 'Readex Pro, Arial, sans-serif', fontSize: '20px', fontWeight: '700'}}>إضافة فحص طبي جديد</DialogTitle>
             </DialogHeader>
             
             <form onSubmit={handleSubmit} className="space-y-4 pb-4">
@@ -1243,7 +1230,7 @@ export default function Admin() {
                     className="text-right"
                     dir="rtl"
                     required
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
                 
@@ -1253,10 +1240,10 @@ export default function Admin() {
                     value={newScreening.category} 
                     onValueChange={(value) => setNewScreening({...newScreening, category: value})}
                   >
-                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                       <SelectValue placeholder="اختر الفئة" />
                     </SelectTrigger>
-                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                       <SelectItem value="cardiovascular" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>القلب والأوعية الدموية</SelectItem>
                       <SelectItem value="cancer screening" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>فحص السرطان</SelectItem>
                       <SelectItem value="bone health" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>صحة العظام</SelectItem>
@@ -1280,7 +1267,7 @@ export default function Admin() {
                   className="text-right"
                   dir="rtl"
                   required
-                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                 />
               </div>
 
@@ -1291,10 +1278,10 @@ export default function Admin() {
                     value={newScreening.genderApplicable} 
                     onValueChange={(value: "male" | "female" | "both") => setNewScreening({...newScreening, genderApplicable: value})}
                   >
-                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                       <SelectItem value="both" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>الجنسين</SelectItem>
                       <SelectItem value="male" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>الرجال فقط</SelectItem>
                       <SelectItem value="female" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>النساء فقط</SelectItem>
@@ -1313,7 +1300,7 @@ export default function Admin() {
                     max="100"
                     className="text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
 
@@ -1328,7 +1315,7 @@ export default function Admin() {
                     max="120"
                     className="text-right"
                     dir="rtl"
-                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                    style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                   />
                 </div>
               </div>
@@ -1340,10 +1327,10 @@ export default function Admin() {
                     value={newScreening.priority} 
                     onValueChange={(value: "strongly_recommended" | "recommended" | "optional") => setNewScreening({...newScreening, priority: value})}
                   >
-                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
+                    <SelectTrigger style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}>
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #045468'}}>
+                    <SelectContent style={{backgroundColor: 'rgba(46, 49, 48, 0.95)', border: '1px solid #18523b'}}>
                       <SelectItem value="strongly_recommended" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>موصى به بشدة</SelectItem>
                       <SelectItem value="recommended" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>موصى به</SelectItem>
                       <SelectItem value="optional" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>اختياري</SelectItem>
@@ -1373,7 +1360,7 @@ export default function Admin() {
                         max="10"
                         className="text-right"
                         dir="rtl"
-                        style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                        style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                       />
                     </div>
                   )}
@@ -1384,12 +1371,12 @@ export default function Admin() {
                 <Label htmlFor="specialCode" style={{color: '#ECEDEE', fontFamily: 'Readex Pro, Arial, sans-serif'}}>كود خاص (اختياري)</Label>
                 <Input
                   id="specialCode"
-                  value={newScreening.specialCode}
+                  value={newScreening.specialCode ?? ""}
                   onChange={(e) => setNewScreening({ ...newScreening, specialCode: e.target.value })}
                   placeholder="مثال: SMOKER_ONLY"
                   className="text-right"
                   dir="rtl"
-                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                 />
               </div>
 
@@ -1400,7 +1387,7 @@ export default function Admin() {
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #045468', fontFamily: 'Readex Pro, Arial, sans-serif'}}
+                  style={{backgroundColor: 'rgba(46, 49, 48, 0.8)', color: '#ECEDEE', border: '1px solid #18523b', fontFamily: 'Readex Pro, Arial, sans-serif'}}
                 />
                 {selectedIcon && (
                   <p className="text-sm mt-1" style={{color: '#94a3b8', fontFamily: 'Readex Pro, Arial, sans-serif'}}>

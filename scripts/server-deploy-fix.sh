@@ -32,7 +32,7 @@ echo ""
 echo "📦 Step 5: Checking for dependency changes..."
 if git diff HEAD~1 --name-only | grep -q "package.json"; then
     echo "package.json changed, installing dependencies..."
-    npm install --production
+    bun install --frozen-lockfile
 else
     echo "No dependency changes detected"
 fi
@@ -40,18 +40,18 @@ fi
 # Step 6: Build the application (from main directory, not BioScreenMobile)
 echo ""
 echo "🔨 Step 6: Building application..."
-npm run build
+bun run build
 
 # Step 7: Restart the application
 echo ""
 echo "🔄 Step 7: Restarting application..."
 if command -v pm2 &> /dev/null; then
     echo "Using PM2..."
-    pm2 restart all || pm2 start npm --name "bioscreen" -- start
+    pm2 restart all || pm2 start bun --name "bioscreen" -- start
     pm2 status
 else
     echo "PM2 not found. Starting with npm..."
-    echo "You may need to run: npm start"
+    echo "You may need to run: bun run start"
 fi
 
 # Step 8: Test the application

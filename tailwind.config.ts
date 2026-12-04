@@ -3,16 +3,16 @@ import type { Config } from "tailwindcss";
 // Import colors from React Native UI Library configuration
 // This ensures consistency between web (Tailwind) and mobile (UI Library)
 const uiLibColors = {
-  primary: "#4CCCE6",
+  primary: "#2c9167",
   primaryAlpha: "#52E1FEE5",
-  primary10: "#004558",
-  primary20: "#003848",
-  primary30: "#045468",
-  primary40: "#12677E",
-  primary50: "#11809C",
-  primary60: "#00A2C7",
-  primary70: "#23AFD0",
-  primary80: "#4CCCE6",
+  primary10: "#164633",
+  primary20: "#10382a",
+  primary30: "#18523b",
+  primary40: "#20684b",
+  primary50: "#247c58",
+  primary60: "#2c9167",
+  primary70: "#40a77e",
+  primary80: "#2c9167",
   
   secondary: "#202221",
   secondary10: "#202221",
@@ -28,19 +28,19 @@ const uiLibColors = {
   text: "#ECEDEE",
   textSecondary: "#94a3b8",
   
-  tint: "#4CCCE6",
+  tint: "#2c9167",
   tintDark: "#52E1FEE5",
   icon: "#9BA1A6",
   
-  gradientStart: "#003848",
-  gradientEnd: "#4CCCE6",
+  gradientStart: "#10382a",
+  gradientEnd: "#2c9167",
   gradientStartDark: "#202221",
   gradientEndDark: "#272A29",
   
   success: "#10b981",
   error: "#ef4444",
   warning: "#f59e0b",
-  info: "#4CCCE6",
+  info: "#2c9167",
 };
 
 export default {
@@ -54,8 +54,8 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
-        // Zimam Brand Colors - now synced with UI Library
-        zimam: {
+        // Bakker Brand Colors - now synced with UI Library
+        bakker: {
           primary: uiLibColors.primary,
           primaryAlpha: uiLibColors.primaryAlpha,
           50: uiLibColors.primary80,
@@ -67,7 +67,7 @@ export default {
           600: uiLibColors.primary20,
           700: uiLibColors.primary10,
         },
-        zimamdark: {
+        bakkerdark: {
           primary: uiLibColors.secondary,
           secondary: uiLibColors.secondary20,
         },

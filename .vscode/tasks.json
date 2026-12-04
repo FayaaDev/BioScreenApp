@@ -2,9 +2,9 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "Web Client - Local Backend",
+			"label": "Web Admin - Local Backend",
 			"type": "shell",
-			"command": "npm",
+			"command": "bun",
 			"args": ["run", "dev"],
 			"group": "build",
 			"isBackground": true,
@@ -18,9 +18,9 @@
 			}
 		},
 		{
-			"label": "Web Client - Interserver Backend",
+			"label": "Web Admin - Interserver Backend",
 			"type": "shell",
-			"command": "npm",
+			"command": "bun",
 			"args": ["run", "start:staging"],
 			"group": "build",
 			"isBackground": true,
@@ -36,7 +36,7 @@
 		{
 			"label": "Mobile App - Local Backend",
 			"type": "shell",
-			"command": "cd BioScreenMobile && EXPO_PUBLIC_API_URL=http://192.168.0.205:5000 npx expo start",
+			"command": "cd BioScreenMobile && EXPO_PUBLIC_API_URL=http://192.168.0.205:5000 bun run start",
 			"group": "build",
 			"isBackground": true,
 			"presentation": {
@@ -50,7 +50,7 @@
 		{
 			"label": "Mobile App - Interserver Backend",
 			"type": "shell",
-			"command": "cd BioScreenMobile && EXPO_PUBLIC_API_URL=https://bakkerapp.com npx expo start",
+			"command": "cd BioScreenMobile && EXPO_PUBLIC_API_URL=https://bakkerapp.com bun run start",
 			"group": "build",
 			"isBackground": true,
 			"presentation": {
@@ -64,7 +64,7 @@
 		{
 			"label": "Local Backend Server (API Only)",
 			"type": "shell",
-			"command": "npm",
+			"command": "bun",
 			"args": ["run", "dev:backend-only"],
 			"group": "build",
 			"isBackground": true,

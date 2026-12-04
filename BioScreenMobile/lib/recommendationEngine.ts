@@ -1,32 +1,32 @@
 /**
- * Zimam Recommendation Engine
- * Generates health recommendations based on user profile using Zimam engine rules
+ * Bakker Recommendation Engine
+ * Generates health recommendations based on user profile using Bakker engine rules
  */
 
 import { MedicalProfile } from './medical-storage';
 import {
-  medicalProfileToZimam,
+  toRecommendationProfile,
   evaluateRecommendations,
   GroupedRecs,
-  ZimamProfile,
-} from './zimam';
+  RecommendationProfile,
+} from './recommendations';
 
 export interface EngineInput {
   profile: MedicalProfile;
   // Add other inputs as needed (e.g. current date, location)
 }
 
-// Re-export Zimam types for external use
-export type { GroupedRecs, ZimamProfile };
-export { Recommendation, RecCategory, BilingualText, Articulation } from './zimam';
+// Re-export Bakker types for external use
+export type { GroupedRecs, RecommendationProfile };
+export type { Recommendation, RecCategory, BilingualText, Articulation } from './recommendations';
 
 export interface EngineOutput {
   groupedRecs: GroupedRecs;
-  zimamProfile: ZimamProfile;
+  recommendationProfile: RecommendationProfile;
 }
 
 /**
- * Zimam Recommendation Engine
+ * Bakker Recommendation Engine
  * Evaluates user profile and returns grouped recommendations
  */
 export const RecommendationEngine = {
@@ -34,19 +34,15 @@ export const RecommendationEngine = {
    * Generate recommendations based on user profile
    */
   evaluate: async (input: EngineInput): Promise<EngineOutput> => {
-    console.log('[Zimam Engine] Evaluating profile:', input.profile);
+    // Convert MedicalProfile to RecommendationProfile format
+    const recommendationProfile = toRecommendationProfile(input.profile);
 
-    // Convert MedicalProfile to ZimamProfile format
-    const zimamProfile = medicalProfileToZimam(input.profile);
-    console.log('[Zimam Engine] Converted to ZimamProfile:', zimamProfile);
-
-    // Evaluate recommendations using Zimam engine
-    const groupedRecs = evaluateRecommendations(zimamProfile);
-    console.log('[Zimam Engine] Generated recommendations:', groupedRecs);
+    // Evaluate recommendations using Bakker engine
+    const groupedRecs = evaluateRecommendations(recommendationProfile);
 
     return {
       groupedRecs,
-      zimamProfile,
+      recommendationProfile,
     };
   },
 };

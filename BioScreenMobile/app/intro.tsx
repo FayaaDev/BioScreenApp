@@ -101,28 +101,13 @@ export default function IntroScreen() {
   // Check if intro was already completed
   useEffect(() => {
     AsyncStorage.getItem(INTRO_STORAGE_KEY).then(value => {
-      if (value === 'true') {
-        // Check authentication and redirect appropriately
-        AsyncStorage.getItem('healthscreen_user_id').then(userId => {
-          if (userId) {
-            router.replace('/(tabs)');
-          } else {
-            router.replace('/onboarding');
-          }
-        });
-      }
+      if (value === 'true') router.replace('/');
     });
-  }, []);
+  }, [router]);
 
   const handleSkip = async () => {
     await AsyncStorage.setItem(INTRO_STORAGE_KEY, 'true');
-    // Check authentication and redirect appropriately
-    const userId = await AsyncStorage.getItem('healthscreen_user_id');
-    if (userId) {
-      router.replace('/(tabs)');
-    } else {
-      router.replace('/onboarding');
-    }
+    router.replace('/');
   };
 
   const handleNext = () => {
@@ -152,8 +137,8 @@ export default function IntroScreen() {
     card: isDark ? '#202221' : '#eef1f0',
     text: isDark ? '#eceeed' : '#1a211e',
     textSecondary: isDark ? '#adb5b2' : '#5f6563',
-    primary: isDark ? '#12677e' : '#00a2c7',
-    primaryLight: isDark ? '#045468' : '#9ddde7',
+    primary: isDark ? '#20684b' : '#2c9167',
+    primaryLight: isDark ? '#18523b' : '#a8d9bf',
   };
 
   const renderFeatureCard = (feature: FeatureItem, index: number) => {
@@ -189,7 +174,7 @@ export default function IntroScreen() {
   const renderScreen1 = () => (
     <View style={[styles.page, { width }]}>
       <View style={styles.welcomeContent}>
-        <Text style={[styles.appName, { color: colors.primary }]}>زِمام</Text>
+        <Text style={[styles.appName, { color: colors.primary }]}>{isArabic ? 'بكّر' : 'Bakker'}</Text>
         <Text style={[styles.welcomeText, { color: colors.text, textAlign: isArabic ? 'right' : 'left' }]}>
           {isArabic
             ? 'نقدم توصيات صحية وقائية مبنية على البراهين، ومخصصة للأشخاص البالغين في المملكة العربية السعودية، مع تفاصيل الوصول إلى الخدمات الموصى بها وتغطيتها التأمينية وفوائد أخرى'
@@ -203,7 +188,7 @@ export default function IntroScreen() {
   const renderScreen2 = () => (
     <View style={[styles.page, { width }]}>
       <Text style={[styles.featuresTitle, { color: colors.primary }]}>
-        {isArabic ? 'مميزات زمام' : 'Zimam Features'}
+        {isArabic ? 'مميزات بكّر' : 'Bakker Features'}
       </Text>
       <View style={styles.featuresContainer}>
         {features.slice(0, 3).map((feature, index) => renderFeatureCard(feature, index))}
@@ -215,7 +200,7 @@ export default function IntroScreen() {
   const renderScreen3 = () => (
     <View style={[styles.page, { width }]}>
       <Text style={[styles.featuresTitle, { color: colors.primary }]}>
-        {isArabic ? 'مميزات زمام' : 'Zimam Features'}
+        {isArabic ? 'مميزات بكّر' : 'Bakker Features'}
       </Text>
       <View style={styles.featuresContainer}>
         {features.slice(3, 6).map((feature, index) => renderFeatureCard(feature, index + 3))}

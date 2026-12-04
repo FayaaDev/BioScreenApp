@@ -75,8 +75,8 @@ if [ $? -ne 0 ]; then
     echo "  Password: <paste your GitHub Personal Access Token>"
     echo ""
     echo "After successful pull, continue with:"
-    echo "  npm install"
-    echo "  npm run build"
+    echo "  bun install --frozen-lockfile"
+    echo "  bun run build"
     echo "  pm2 restart all"
     exit 1
 fi
@@ -86,7 +86,7 @@ echo "✅ Code pulled successfully!"
 # Install dependencies and rebuild
 echo ""
 echo "📦 Installing dependencies and rebuilding..."
-ssh root@bakkerapp.com 'cd /var/www/bioscreen && npm install && npm run build'
+ssh root@bakkerapp.com 'cd /var/www/bioscreen && bun install --frozen-lockfile && bun run build'
 
 if [ $? -ne 0 ]; then
     echo "❌ Build failed!"

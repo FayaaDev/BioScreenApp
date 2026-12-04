@@ -174,7 +174,9 @@ export class MemStorage implements IStorage {
       endAge: screeningData.endAge ?? null,
       iconUrl: screeningData.iconUrl ?? null,
       priority: screeningData.priority ?? "recommended",
-      specialCode: screeningData.specialCode ?? null
+      specialCode: screeningData.specialCode ?? null,
+      key: null,
+      articulation: null,
     };
     this.screenings.set(id, screening);
     return screening;

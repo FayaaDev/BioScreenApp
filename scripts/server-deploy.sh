@@ -26,7 +26,7 @@ echo "✅ Latest changes pulled successfully!"
 # Step 2: Check if package.json changed
 if git diff HEAD~1 --name-only | grep -q "package.json"; then
     echo "📦 package.json changed, installing dependencies..."
-    npm install --production
+    bun install --frozen-lockfile
     echo "✅ Dependencies updated!"
 else
     echo "ℹ️  No dependency changes detected"
@@ -34,7 +34,7 @@ fi
 
 # Step 3: Build the application
 echo "🔨 Building application..."
-npm run build
+bun run build
 
 if [ $? -ne 0 ]; then
     echo "❌ Build failed!"
@@ -49,11 +49,11 @@ echo "🔄 Restarting application..."
 # Try PM2 first
 if command -v pm2 &> /dev/null; then
     echo "Using PM2 to restart..."
-    pm2 restart bioscreen 2>/dev/null || pm2 start npm --name "bioscreen" -- start
+    pm2 restart bioscreen 2>/dev/null || pm2 start bun --name "bioscreen" -- start
     pm2 status
 else
     echo "PM2 not found. You may need to manually restart your application:"
-    echo "  npm start"
+    echo "  bun run start"
 fi
 
 # Step 5: Test the application

@@ -17,8 +17,8 @@ app.use(cors({
     'http://192.64.87.218:5000',
     'https://bakkerapp.com',
     'http://bakkerapp.com',
-    'capacitor://localhost',
-    'ionic://localhost',
+
+
     'http://localhost',
     'https://localhost'
     
@@ -73,27 +73,11 @@ app.use(session({
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
 
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
+      log(`${req.method} ${path} ${res.statusCode} in ${duration}ms`);
     }
   });
 
@@ -107,8 +91,8 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    res.status(status).json({ message });
-    throw err;
+    console.error("Request failed:", status);
+    res.status(status).json({ message: status >= 500 ? "Internal Server Error" : message });
   });
 
   // importantly only setup vite in development and after
@@ -135,11 +119,9 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen(port, "0.0.0.0", () => {
-    log(`serving on port ${port} and accessible from network`);
+  const port = Number(process.env.PORT ?? 5000);
+  const host = process.env.HOST ?? "0.0.0.0";
+  server.listen(port, host, () => {
+    log(`serving on ${host}:${port}`);
   });
 })();

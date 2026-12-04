@@ -1,7 +1,7 @@
-# App Store Connect Setup for Zimam
+# App Store Connect Setup for Bakker
 
 ## Problem
-The error "No suitable application records were found" occurs because App Store Connect doesn't have an app record for bundle identifier `com.zimam.app`.
+The error "No suitable application records were found" occurs because App Store Connect doesn't have an app record for bundle identifier `com.bakker.app`.
 
 ## Solution Options
 
@@ -37,10 +37,10 @@ If you prefer to create the app record manually:
    - Click "My Apps" → "+" button → "New App"
    - Fill in the details:
      - **Platform:** iOS
-     - **Name:** زمام (or "Zimam")
+     - **Name:** بكّر (or "Bakker")
      - **Primary Language:** Arabic (or your preferred language)
-     - **Bundle ID:** Select `com.zimam.app` (you may need to register it first in Apple Developer Portal)
-     - **SKU:** Can be anything unique (e.g., "zimam-ios-001")
+     - **Bundle ID:** Select `com.bakker.app` (you may need to register it first in Apple Developer Portal)
+     - **SKU:** Can be anything unique (e.g., "bakker-ios-001")
      - **User Access:** Full Access (or as needed)
 
 3. **Register Bundle ID (if not already registered):**
@@ -48,8 +48,8 @@ If you prefer to create the app record manually:
    - Click "+" to add a new identifier
    - Select "App IDs" → Continue
    - Select "App" → Continue
-   - Description: "Zimam App"
-   - Bundle ID: `com.zimam.app` (use "Explicit")
+   - Description: "Bakker App"
+   - Bundle ID: `com.bakker.app` (use "Explicit")
    - Select capabilities (Push Notifications, etc. if needed)
    - Register
 
@@ -60,8 +60,8 @@ If you prefer to create the app record manually:
 
 ## Important Notes
 
-- **Bundle Identifier:** `com.zimam.app` (already configured in app.config.ts)
-- **App Name:** زمام (Zimam)
+- **Bundle Identifier:** `com.bakker.app` (already configured in app.config.ts)
+- **App Name:** بكّر (Bakker)
 - **Version:** 1.2
 - **Build Number:** 1
 
@@ -70,7 +70,7 @@ If you prefer to create the app record manually:
 Make sure you have:
 - [ ] Apple Developer Program membership ($99/year)
 - [ ] App Store Connect access
-- [ ] Bundle ID `com.zimam.app` registered in Apple Developer Portal
+- [ ] Bundle ID `com.bakker.app` registered in Apple Developer Portal
 - [ ] App record created in App Store Connect
 - [ ] App Store metadata prepared (description, screenshots, etc.)
 

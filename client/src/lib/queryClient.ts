@@ -14,9 +14,12 @@ export async function apiRequest(
   data?: unknown | undefined,
 ): Promise<Response> {
   const fullUrl = url.startsWith("http") ? url : `${API_BASE_URL}${url}`;
+  const token = localStorage.getItem("adminToken");
+  const headers = new Headers(data ? { "Content-Type": "application/json" } : {});
+  if (token && url.startsWith("/api/")) headers.set("Authorization", `Bearer ${token}`);
   const res = await fetch(fullUrl, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -34,7 +37,10 @@ export const getQueryFn: <T>(options: {
     const endpoint = queryKey[0] as string;
     const fullUrl = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint}`;
     
+    const token = localStorage.getItem("adminToken");
+    const headers = token && endpoint.startsWith("/api/") ? { Authorization: `Bearer ${token}` } : undefined;
     const res = await fetch(fullUrl, {
+      headers,
       credentials: "include",
     });
 

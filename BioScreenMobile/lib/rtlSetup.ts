@@ -116,27 +116,22 @@ export async function changeRTLDirection(isRTL: boolean, onRestart?: () => void)
     };
     
     // Show alert about restart requirement (iOS limitation)
-    if (Platform.OS === 'ios') {
-      Alert.alert(
-        isRTL ? 'تم تغيير اللغة إلى العربية' : 'Language Changed to English',
-        isRTL 
-          ? 'يجب إعادة تشغيل التطبيق لتطبيق التغييرات. هل تريد إعادة التشغيل الآن؟'
-          : 'The app needs to restart to apply changes. Would you like to restart now?',
-        [
-          {
-            text: isRTL ? 'لاحقاً' : 'Later',
-            style: 'cancel',
-          },
-          {
-            text: isRTL ? 'إعادة التشغيل' : 'Restart',
-            onPress: handleRestart,
-          },
-        ]
-      );
-    } else {
-      // Android doesn't require restart, but we can still offer it
-      await handleRestart();
-    }
+    Alert.alert(
+      isRTL ? 'تم تغيير اللغة إلى العربية' : 'Language Changed to English',
+      isRTL
+        ? 'يجب إعادة تشغيل التطبيق لتطبيق التغييرات. هل تريد إعادة التشغيل الآن؟'
+        : 'The app needs to restart to apply changes. Would you like to restart now?',
+      [
+        {
+          text: isRTL ? 'لاحقاً' : 'Later',
+          style: 'cancel',
+        },
+        {
+          text: isRTL ? 'إعادة التشغيل' : 'Restart',
+          onPress: handleRestart,
+        },
+      ]
+    );
   } catch (error) {
     console.error('[RTL Setup] Error changing RTL direction:', error);
   }

@@ -1,3 +1,5 @@
+import { parseISO } from 'date-fns';
+import { readCompletions, removeCompletion } from '../../lib/completion-history';
 import { useEffect, useState, useContext, useCallback } from 'react';
 import {
   ScrollView,
@@ -7,7 +9,6 @@ import {
 import { View, Text, Card, Button, TouchableOpacity, LoaderScreen, Colors } from 'react-native-ui-lib';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiRequest } from '../../lib/api';
 import { useToast } from '../../hooks/useToast';
 import { useRouter } from 'expo-router';
 import Tooltip from 'react-native-walkthrough-tooltip';
@@ -19,8 +20,6 @@ import { useColorScheme } from '../../hooks/useColorScheme';
 import { Colors as ThemeColors } from '../../constants/Colors';
 import { useTranslation } from 'react-i18next';
 import { medicalStorage } from '../../lib/medical-storage';
-import { RecommendationEngine } from '../../lib/recommendationEngine';
-import { GroupedRecs, Recommendation } from '../../lib/zimam/types';
 
 // Types
 type Screening = {
@@ -108,7 +107,7 @@ const ScreeningCard = ({ screening, isRTL, userBirthDate, styles }: {
 };
 
 function calculateAge(dateOfBirth: string) {
-  const dob = new Date(dateOfBirth);
+  const dob = parseISO(dateOfBirth);
   const diff = Date.now() - dob.getTime();
   const age = new Date(diff).getUTCFullYear() - 1970;
   return age;
@@ -131,7 +130,6 @@ export default function CompletedTests() {
   const colorScheme = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [zimamRecommendations, setZimamRecommendations] = useState<GroupedRecs | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
 
   // Force re-render when language changes
@@ -203,57 +201,12 @@ export default function CompletedTests() {
     enabled: !!userId,
   });
 
-  // Load completed recommendations using React Query for cross-screen sync
-  const { data: completedRecommendations = [] } = useQuery<string[]>({
-    queryKey: ['completedRecommendations', selectedPersonId],
-    queryFn: async () => {
-      try {
-        const stored = await AsyncStorage.getItem(`completed_recommendations_${selectedPersonId}`);
-        return stored ? JSON.parse(stored) : [];
-      } catch (error) {
-        console.error('Error loading completed recommendations:', error);
-        return [];
-      }
-    },
-    enabled: !!selectedPersonId,
+  const completionQueryKey = ['completedRecommendations', userId, selectedPersonId];
+  const { data: completionHistory = [] } = useQuery({
+    queryKey: completionQueryKey,
+    queryFn: () => userId ? readCompletions(userId, selectedPersonId) : [],
+    enabled: !!userId && !!selectedPersonId,
   });
-
-  // Load Zimam recommendations to get completed recommendation details
-  useEffect(() => {
-    const loadRecommendations = async () => {
-      let profileToEvaluate = null;
-      
-      if (selectedPersonId === 'user' && userProfile) {
-        profileToEvaluate = userProfile;
-      } else if (selectedPersonId !== 'user' && familyMembersList) {
-        const member = familyMembersList.find((m) => m.id === selectedPersonId || m.id?.toString() === selectedPersonId);
-        if (member && member.dateOfBirth && member.gender) {
-          // Use the family member profile directly (it's already a MedicalProfile)
-          profileToEvaluate = member;
-        }
-      }
-      
-      if (profileToEvaluate) {
-        try {
-          const result = await RecommendationEngine.evaluate({ profile: profileToEvaluate });
-          setZimamRecommendations(result.groupedRecs);
-          // Auto-expand all categories
-          const expanded: Record<string, boolean> = {};
-          result.groupedRecs.groupedRecs.forEach((cat) => {
-            expanded[cat.key] = true;
-          });
-          setExpandedCategories(expanded);
-        } catch (error) {
-          console.error('Zimam Engine Error:', error);
-          setZimamRecommendations(null);
-        }
-      } else {
-        setZimamRecommendations(null);
-      }
-    };
-    
-    loadRecommendations();
-  }, [userProfile, selectedPersonId, familyMembersList]);
 
   // Toggle category expansion
   const toggleCategory = (key: string) => {
@@ -291,41 +244,15 @@ export default function CompletedTests() {
     }
   };
 
-  // Get completed recommendations with their details
-  const getCompletedRecommendationsWithDetails = () => {
-    if (!zimamRecommendations) return [];
-    
-    const completedRecs: { category: string; categoryName: { en: string; ar: string }; rec: Recommendation }[] = [];
-    
-    zimamRecommendations.groupedRecs.forEach((category) => {
-      category.recs.forEach((rec) => {
-        if (completedRecommendations.includes(rec.key)) {
-          completedRecs.push({
-            category: category.key,
-            categoryName: category.name,
-            rec,
-          });
-        }
-      });
-    });
-    
-    return completedRecs;
-  };
-
   // Handle reverting a completed recommendation back to incomplete
   const handleRevertRecommendation = async (recKey: string, recName: string) => {
     try {
-      const updatedCompletedRecs = completedRecommendations.filter(key => key !== recKey);
-      await AsyncStorage.setItem(
-        `completed_recommendations_${selectedPersonId}`,
-        JSON.stringify(updatedCompletedRecs)
-      );
-      // Invalidate the query to sync across all screens
-      queryClient.invalidateQueries({ queryKey: ['completedRecommendations', selectedPersonId] });
-      showToast('success', t('completed.revertedSuccess') || `${recName} ${currentLang === 'ar' ? 'تم إرجاعها' : 'reverted'}`);
+      await removeCompletion(recKey);
+      queryClient.invalidateQueries({ queryKey: completionQueryKey });
+      showToast({ type: 'success', title: t('completed.revertedSuccess', { defaultValue: recName }) });
     } catch (error) {
       console.error('Error reverting recommendation:', error);
-      showToast('error', currentLang === 'ar' ? 'حدث خطأ' : 'An error occurred');
+      showToast({ type: 'error', title: t('common.error') });
     }
   };
 
@@ -642,7 +569,7 @@ export default function CompletedTests() {
 
       {/* Completed Recommendations Section */}
       {(() => {
-        const completedRecsWithDetails = getCompletedRecommendationsWithDetails();
+        const completedRecsWithDetails = completionHistory.map(entry => ({ ...entry, category: entry.rec.category }));
         if (completedRecsWithDetails.length === 0) {
           return (
             <View style={{ paddingHorizontal: 16, paddingVertical: 40, alignItems: 'center' }}>
@@ -666,9 +593,9 @@ export default function CompletedTests() {
               recs: [],
             };
           }
-          acc[item.category].recs.push(item.rec);
+          acc[item.category].recs.push(item);
           return acc;
-        }, {} as Record<string, { key: string; name: { en: string; ar: string }; recs: Recommendation[] }>);
+        }, {} as Record<string, { key: string; name: { en: string; ar: string }; recs: typeof completedRecsWithDetails }>);
         
         return (
           <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
@@ -746,9 +673,9 @@ export default function CompletedTests() {
                 {/* Completed Recommendations List */}
                 {expandedCategories[`completed_${category.key}`] && (
                   <View style={{ padding: 12 }}>
-                    {category.recs.map((rec, index) => (
+                    {category.recs.map(({ id, rec, completedAt }, index) => (
                       <View
-                        key={rec.key}
+                        key={id}
                         style={{
                           flexDirection: 'row',
                           alignItems: 'flex-start',
@@ -779,6 +706,11 @@ export default function CompletedTests() {
                           }}>
                             {rec.name[currentLang]}
                           </Text>
+                          {completedAt && (
+                            <Text style={{ color: Colors.textSecondary }}>
+                              {new Date(completedAt).toLocaleDateString(currentLang)}
+                            </Text>
+                          )}
                           <Text style={{
                             fontFamily: 'ReadexPro',
                             fontSize: 12,
@@ -789,7 +721,7 @@ export default function CompletedTests() {
                           </Text>
                           {/* Revert Button */}
                           <TouchableOpacity
-                            onPress={() => handleRevertRecommendation(rec.key, rec.name[currentLang])}
+                            onPress={() => handleRevertRecommendation(id, rec.name[currentLang])}
                             style={{
                               marginTop: 10,
                               paddingVertical: 6,

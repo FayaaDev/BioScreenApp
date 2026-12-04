@@ -28,6 +28,7 @@ export const BackupService = {
                 key.startsWith('tests_list_') ||
                 key.startsWith('screenings_') ||
                 key.startsWith('onboarding_completed_') ||
+                key.startsWith('completion_history_') ||
                 key.startsWith('test_')
             );
 
@@ -44,7 +45,7 @@ export const BackupService = {
                 meta: {
                     version: 1,
                     timestamp: new Date().toISOString(),
-                    app: 'BioScreen/Zimam',
+                    app: 'Bakker',
                 },
                 data: {}
             };
@@ -66,7 +67,7 @@ export const BackupService = {
             // 6. Share
             const result = await Share.share({
                 message: jsonString,
-                title: 'Zimam_Backup.json',
+                title: 'Bakker_Backup.json',
             });
 
             if (result.action === Share.sharedAction) {

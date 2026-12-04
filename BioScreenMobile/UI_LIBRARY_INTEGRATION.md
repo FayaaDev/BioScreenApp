@@ -42,9 +42,9 @@ Your colors are now **unified across all platforms**:
 
 | Color Name | Mobile (UI Lib) | Web (Tailwind) | Hex Value |
 |------------|----------------|----------------|-----------|
-| Primary | `primary` | `zimam-primary` | #4CCCE6 |
-| Primary Shades | `primary10-80` | `zimam-50 to 700` | All 7 shades |
-| Secondary | `secondary` | `zimamdark-primary` | #202221 |
+| Primary | `primary` | `bakker-primary` | #2c9167 |
+| Primary Shades | `primary10-80` | `bakker-50 to 700` | All 7 shades |
+| Secondary | `secondary` | `bakkerdark-primary` | #202221 |
 | Background | `background` | - | #202221 / #151718 |
 | Text | `text` | - | #ECEDEE |
 | Success | `success` | - | #10b981 |
@@ -61,10 +61,10 @@ import { Button } from 'react-native-ui-lib';
 
 **Web (Tailwind CSS):**
 ```tsx
-<button className="bg-zimam-primary">Submit</button>
+<button className="bg-bakker-primary">Submit</button>
 ```
 
-**Both render with:** `#4CCCE6` ✅
+**Both render with:** `#2c9167` ✅
 
 ## Quick Start
 

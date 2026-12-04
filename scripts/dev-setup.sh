@@ -47,8 +47,8 @@ esac
 
 echo ""
 echo "🎯 Quick commands:"
-echo "  Web Client:  npm run dev"
-echo "  Mobile App:  cd BioScreenMobile && npx expo start"
+echo "  Web Admin:  bun run dev"
+echo "  Mobile App:  cd BioScreenMobile && bun run start"
 echo "  Test API:    Open api-tests.http in VS Code"
 echo ""
 echo "💡 Tip: Use VS Code tasks (Ctrl+Shift+P -> Tasks: Run Task) for easier development!"

@@ -10,17 +10,6 @@ const getApiBaseUrl = () => {
     return (window as any).__API_URL__;
   }
   
-  // Check if we're in a mobile environment
-  const isMobile = typeof window !== 'undefined' && 
-    (window.location.protocol === 'capacitor:' || 
-     window.location.protocol === 'ionic:' ||
-     (window as any).Capacitor);
-  
-  // If running on native mobile platforms, use the domain
-  if (isMobile) {
-    return 'https://bakkerapp.com';
-  }
-  
   // For web browsers, check if we're in development or production
   if (typeof window !== 'undefined') {
     // Check if we're on localhost (development)

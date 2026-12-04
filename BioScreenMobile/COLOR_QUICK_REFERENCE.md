@@ -33,10 +33,10 @@ import { View, Text, Button, Colors } from 'react-native-ui-lib';
 
 ### Usage
 ```tsx
-<div className="bg-zimam-primary text-white p-4">
+<div className="bg-bakker-primary text-white p-4">
   <h1 className="text-2xl">Title</h1>
-  <p className="text-zimam-100">Description</p>
-  <button className="bg-zimam-primary">Action</button>
+  <p className="text-bakker-100">Description</p>
+  <button className="bg-bakker-primary">Action</button>
 </div>
 ```
 
@@ -47,20 +47,20 @@ import { View, Text, Button, Colors } from 'react-native-ui-lib';
 ### Primary Colors
 | Name | Mobile | Web | Hex |
 |------|--------|-----|-----|
-| Primary | `primary` | `zimam-primary` | #4CCCE6 |
-| Shade 1 | `primary70` | `zimam-100` | #23AFD0 |
-| Shade 2 | `primary60` | `zimam-200` | #00A2C7 |
-| Shade 3 | `primary50` | `zimam-300` | #11809C |
-| Shade 4 | `primary40` | `zimam-400` | #12677E |
-| Shade 5 | `primary30` | `zimam-500` | #045468 |
-| Shade 6 | `primary20` | `zimam-600` | #003848 |
-| Shade 7 | `primary10` | `zimam-700` | #004558 |
+| Primary | `primary` | `bakker-primary` | #2c9167 |
+| Shade 1 | `primary70` | `bakker-100` | #40a77e |
+| Shade 2 | `primary60` | `bakker-200` | #2c9167 |
+| Shade 3 | `primary50` | `bakker-300` | #247c58 |
+| Shade 4 | `primary40` | `bakker-400` | #20684b |
+| Shade 5 | `primary30` | `bakker-500` | #18523b |
+| Shade 6 | `primary20` | `bakker-600` | #10382a |
+| Shade 7 | `primary10` | `bakker-700` | #164633 |
 
 ### Secondary Colors
 | Name | Mobile | Web | Hex |
 |------|--------|-----|-----|
-| Secondary | `secondary` | `zimamdark-primary` | #202221 |
-| Secondary Light | `secondary20` | `zimamdark-secondary` | #272A29 |
+| Secondary | `secondary` | `bakkerdark-primary` | #202221 |
+| Secondary Light | `secondary20` | `bakkerdark-secondary` | #272A29 |
 
 ### Semantic Colors
 | Name | Mobile | Web | Hex |
@@ -68,7 +68,7 @@ import { View, Text, Button, Colors } from 'react-native-ui-lib';
 | Success | `success` | - | #10b981 |
 | Error | `error` | - | #ef4444 |
 | Warning | `warning` | - | #f59e0b |
-| Info | `info` | - | #4CCCE6 |
+| Info | `info` | - | #2c9167 |
 
 ### UI Colors
 | Name | Mobile | Hex |
@@ -100,7 +100,7 @@ import { View, Text, Button, Colors } from 'react-native-ui-lib';
 
 ### Web Button
 ```tsx
-<button className="bg-zimam-primary text-white px-4 py-2 rounded">
+<button className="bg-bakker-primary text-white px-4 py-2 rounded">
   Submit
 </button>
 ```

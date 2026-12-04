@@ -1,10 +1,10 @@
+import { format, parseISO } from 'date-fns';
 import { useEffect, useState } from "react";
 import {
   ScrollView,
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Pressable,
 } from "react-native";
@@ -758,7 +758,7 @@ export function FamilyManagement({
     if (!formData.dateOfBirth) {
       newErrors.dateOfBirth = t("family.validation.dateOfBirthRequired");
     } else {
-      const birthDate = new Date(formData.dateOfBirth);
+      const birthDate = parseISO(formData.dateOfBirth);
       const today = new Date();
       const minDate = new Date();
       minDate.setFullYear(today.getFullYear() - 120); // Maximum age of 120 years
@@ -1083,8 +1083,7 @@ export function FamilyManagement({
       >
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
+          behavior={"padding"}
         >
           <View style={[
             styles.modalContainer, {
@@ -1098,7 +1097,7 @@ export function FamilyManagement({
             >
               <Card padding-s5 backgroundColor={Colors.card} br40 style={{ width: '100%' }}>
                 <View center marginB-s4>
-                  <Text h3 zimam-primary center marginB-s2>
+                  <Text h3 bakker-primary center marginB-s2>
                     {editingMember ? t("family.editMember") : t("family.addMember")}
                   </Text>
                   <Text body textSecondary center>
@@ -1196,13 +1195,13 @@ export function FamilyManagement({
                         paddingHorizontal: 16,
                       }}
                       onPress={() => {
-                        setTempDate(formData.dateOfBirth ? new Date(formData.dateOfBirth) : new Date());
+                        setTempDate(formData.dateOfBirth ? parseISO(formData.dateOfBirth) : new Date());
                         setShowDatePicker(true);
                       }}
                     >
                       <Text style={{ color: formData.dateOfBirth ? Colors.text : Colors.textSecondary, textAlign: 'right', fontFamily: 'ReadexPro', writingDirection: 'rtl' }}>
                         {formData.dateOfBirth
-                          ? new Date(formData.dateOfBirth).toLocaleDateString('ar-EG', {
+                          ? parseISO(formData.dateOfBirth).toLocaleDateString('ar-EG', {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric',
@@ -1210,7 +1209,7 @@ export function FamilyManagement({
                           : t("family.selectDateOfBirth")}
                       </Text>
                     </TouchableOpacity>
-                    {showDatePicker && Platform.OS === 'ios' && (
+                    {showDatePicker && (
                       <Modal
                         visible={showDatePicker}
                         transparent={true}
@@ -1251,7 +1250,7 @@ export function FamilyManagement({
                                   if (tempDate) {
                                     setFormData({
                                       ...formData,
-                                      dateOfBirth: tempDate.toISOString().split('T')[0],
+                                      dateOfBirth: format(tempDate, 'yyyy-MM-dd'),
                                     });
                                     if (validationErrors.dateOfBirth) {
                                       setValidationErrors({ ...validationErrors, dateOfBirth: '' });
@@ -1265,30 +1264,6 @@ export function FamilyManagement({
                           </View>
                         </View>
                       </Modal>
-                    )}
-                    {showDatePicker && Platform.OS === 'android' && (
-                      <DateTimePicker
-                        value={tempDate || new Date()}
-                        mode="date"
-                        display="default"
-                        onChange={(event, selectedDate) => {
-                          setShowDatePicker(false);
-                          if (event.type === 'set' && selectedDate) {
-                            setFormData({
-                              ...formData,
-                              dateOfBirth: selectedDate.toISOString().split('T')[0],
-                            });
-                            if (validationErrors.dateOfBirth) {
-                              setValidationErrors({ ...validationErrors, dateOfBirth: '' });
-                            }
-                          }
-                        }}
-                        maximumDate={new Date()}
-                        minimumDate={new Date(new Date().setFullYear(new Date().getFullYear() - 120))}
-                        themeVariant="dark"
-                        positiveButton={{ label: t("family.confirm"), textColor: Colors.primary }}
-                        negativeButton={{ label: t("common.cancel"), textColor: Colors.error }}
-                      />
                     )}
                     {submitAttempted && validationErrors.dateOfBirth && (
                       <Text error caption marginT-s1>{validationErrors.dateOfBirth}</Text>
@@ -1374,7 +1349,7 @@ export function FamilyManagement({
                   <View marginT-s6 marginB-s4 paddingB-s2 style={{ borderBottomWidth: 1, borderBottomColor: Colors.border }}>
                     <ArabicText
                       h3
-                      zimam-primary
+                      bakker-primary
                       center
                       style={{
                         paddingVertical: 4

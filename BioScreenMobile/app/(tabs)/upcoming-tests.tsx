@@ -1,3 +1,5 @@
+import { parseISO } from 'date-fns';
+import { isCompletionCurrent, readCompletions, recordCompletion } from '../../lib/completion-history';
 import { useEffect, useState, useContext, useCallback } from "react";
 import {
   ScrollView,
@@ -26,7 +28,7 @@ import { useColorScheme } from "../../hooks/useColorScheme";
 import { Colors as ThemeColors } from "../../constants/Colors";
 import { medicalStorage } from "../../lib/medical-storage";
 import { RecommendationEngine } from "../../lib/recommendationEngine";
-import { GroupedRecs } from "../../lib/zimam/types";
+import { GroupedRecs, RecCategory, Recommendation } from "../../lib/recommendations/types";
 
 type UserDataResponse = {
   user: { name?: string; dateOfBirth: string; gender: string };
@@ -300,7 +302,7 @@ const ScreeningCard = ({
     screening.screening?.startAge &&
     userBirthDate
   ) {
-    const birthDate = new Date(userBirthDate);
+    const birthDate = parseISO(userBirthDate);
     const birthYear = birthDate.getFullYear();
     const targetYear = birthYear + screening.screening.startAge;
     const currentYear = new Date().getFullYear();
@@ -461,7 +463,7 @@ const ScreeningCard = ({
 };
 
 function calculateAge(dateOfBirth: string) {
-  const dob = new Date(dateOfBirth);
+  const dob = parseISO(dateOfBirth);
   const diff = Date.now() - dob.getTime();
   const age = new Date(diff).getUTCFullYear() - 1970;
   return age;
@@ -525,34 +527,23 @@ export default function UpcomingTests() {
   const colorScheme = useColorScheme();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [zimamRecommendations, setZimamRecommendations] = useState<GroupedRecs | null>(null);
+  const [recommendations, setRecommendations] = useState<GroupedRecs | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
 
-  // Load completed recommendations using React Query for cross-screen sync
-  const { data: completedRecommendations = [] } = useQuery({
-    queryKey: ['completedRecommendations', selectedPersonId],
-    queryFn: async () => {
-      try {
-        const stored = await AsyncStorage.getItem(`completed_recommendations_${selectedPersonId}`);
-        return stored ? JSON.parse(stored) : [];
-      } catch (error) {
-        console.error('Error loading completed recommendations:', error);
-        return [];
-      }
-    },
-    enabled: !!selectedPersonId,
+  const completionQueryKey = ['completedRecommendations', userId, selectedPersonId];
+  const { data: completionHistory = [] } = useQuery({
+    queryKey: completionQueryKey,
+    queryFn: () => userId ? readCompletions(userId, selectedPersonId) : [],
+    enabled: !!userId && !!selectedPersonId,
   });
+  const completedRecommendations = completionHistory.filter(completion => isCompletionCurrent(completion)).map(({ rec }) => rec.key);
 
   // Mark recommendation as completed
-  const handleMarkRecommendationComplete = async (recKey: string) => {
+  const handleMarkRecommendationComplete = async (rec: Recommendation, categoryName: RecCategory['name']) => {
+    if (!userId) return;
     try {
-      const newCompleted = [...completedRecommendations, recKey];
-      await AsyncStorage.setItem(
-        `completed_recommendations_${selectedPersonId}`,
-        JSON.stringify(newCompleted)
-      );
-      // Invalidate the query to update all screens
-      queryClient.invalidateQueries({ queryKey: ['completedRecommendations', selectedPersonId] });
+      await recordCompletion(userId, selectedPersonId, rec, categoryName);
+      queryClient.invalidateQueries({ queryKey: completionQueryKey });
       showToast({
         title: currentLang === 'ar' ? 'تم تسجيل التوصية كمكتملة' : 'Recommendation marked as completed',
         type: 'success',
@@ -631,7 +622,7 @@ export default function UpcomingTests() {
     staleTime: 0,
   });
 
-  // Load Zimam recommendations when user profile or selected person changes
+  // Load Bakker recommendations when user profile or selected person changes
   useEffect(() => {
     const loadRecommendations = async () => {
       let profileToEvaluate = null;
@@ -649,7 +640,7 @@ export default function UpcomingTests() {
       if (profileToEvaluate) {
         try {
           const result = await RecommendationEngine.evaluate({ profile: profileToEvaluate });
-          setZimamRecommendations(result.groupedRecs);
+          setRecommendations(result.groupedRecs);
           // Auto-expand all categories initially
           const expanded: Record<string, boolean> = {};
           result.groupedRecs.groupedRecs.forEach((cat) => {
@@ -657,11 +648,11 @@ export default function UpcomingTests() {
           });
           setExpandedCategories(expanded);
         } catch (error) {
-          console.error('Zimam Engine Error:', error);
-          setZimamRecommendations(null);
+          console.error('Recommendation Engine Error:', error);
+          setRecommendations(null);
         }
       } else {
-        setZimamRecommendations(null);
+        setRecommendations(null);
       }
     };
     
@@ -788,17 +779,14 @@ export default function UpcomingTests() {
 
   let filteredScreenings = screenings;
   if (activeTab === "all") {
-    filteredScreenings = screenings.filter((s) => {
-      if (s.status !== "completed") return true;
-      return s.screening?.frequencyYears > 0 && s.nextDue;
-    });
+    filteredScreenings = screenings.filter(s => s.status !== "completed");
     filteredScreenings = sortScreenings(filteredScreenings);
   } else if (activeTab !== "all") {
     filteredScreenings = filterScreeningsByStatus(screenings, activeTab);
   }
 
-  // Filter Zimam recommendations based on active tab and exclude completed ones
-  const filteredZimamRecs = zimamRecommendations?.groupedRecs
+  // Filter Bakker recommendations based on active tab and exclude completed ones
+  const filteredRecommendations = recommendations?.groupedRecs
     .map((category) => ({
       ...category,
       recs: category.recs.filter(rec => !completedRecommendations.includes(rec.key)),
@@ -823,29 +811,28 @@ export default function UpcomingTests() {
   const markCompletedMutation = useMutation({
     mutationFn: async (screening: any) => {
       const now = new Date();
-      const nextDue = new Date();
-      nextDue.setFullYear(
-        nextDue.getFullYear() + (screening.screening?.frequencyYears || 1),
-      );
+      if (!userId) throw new Error("No profile selected");
       if (selectedPersonId !== "user") {
         return apiRequest(
           "POST",
           `/api/family/${selectedPersonId}/screenings/${screening.screeningId}/complete`,
           {
+            screeningRecordId: screening.id,
             lastCompleted: now.toISOString(),
-            nextDue: nextDue.toISOString(),
-            status: "completed",
           },
+          userId,
         );
       } else {
         return apiRequest("PUT", `/api/user-screenings/${screening.id}`, {
           lastCompleted: now.toISOString(),
-          nextDue: nextDue.toISOString(),
           status: "completed",
-        });
+        }, userId);
       }
     },
     onSuccess: async (data, screening) => {
+      if (userId && selectedPersonId === "user") {
+        await medicalStorage.fetchAndSyncScreenings(userId);
+      }
       queryClient.invalidateQueries();
       showToast({
         title: isRTL ? "تم تحديث الفحص" : "Screening Updated",
@@ -1205,8 +1192,8 @@ export default function UpcomingTests() {
         }
       </View>
 
-      {/* Zimam Recommendations Section */}
-      {filteredZimamRecs.length > 0 ? (
+      {/* Bakker Recommendations Section */}
+      {filteredRecommendations.length > 0 ? (
         <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <Text style={{ fontSize: 18, fontFamily: 'ReadexPro-Bold', color: Colors.text }}>
@@ -1214,12 +1201,12 @@ export default function UpcomingTests() {
             </Text>
             <View style={{ backgroundColor: Colors.primary, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 }}>
               <Text style={{ color: Colors.white, fontFamily: 'ReadexPro-Bold', fontSize: 12 }}>
-                {filteredZimamRecs.reduce((sum, cat) => sum + cat.recs.length, 0)}
+                {filteredRecommendations.reduce((sum, cat) => sum + cat.recs.length, 0)}
               </Text>
             </View>
           </View>
 
-          {filteredZimamRecs.map((category) => (
+          {filteredRecommendations.map((category) => (
             <Card
               key={category.key}
               marginB-s3
@@ -1356,7 +1343,7 @@ export default function UpcomingTests() {
                         </TouchableOpacity>
                         
                         <TouchableOpacity
-                          onPress={() => handleMarkRecommendationComplete(rec.key)}
+                          onPress={() => handleMarkRecommendationComplete(rec, category.name)}
                           style={{
                             flexDirection: 'row',
                             alignItems: 'center',

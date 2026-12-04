@@ -1,4 +1,4 @@
-import MobileText from '@/components/MobileText';
+import { isCompletionCurrent, readCompletions } from '../../lib/completion-history';
 import React, { useState, useEffect, useContext } from 'react';
 import {
   ScrollView,
@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { View, Text, Card, Button, TouchableOpacity, TextField, Modal, LoaderScreen, Colors } from 'react-native-ui-lib';
 import { router } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,7 +22,7 @@ import { ScreeningWithDetails } from '@/lib/screening-utils';
 import { SelectedPersonContext } from '../../context/SelectedPersonContext';
 import { medicalStorage, Screening, FamilyMember as StoredFamilyMember } from '@/lib/medical-storage';
 import { RecommendationEngine } from '@/lib/recommendationEngine';
-import { GroupedRecs, RecCategory, Recommendation } from '@/lib/zimam/types';
+import { GroupedRecs, RecCategory, Recommendation } from '@/lib/recommendations/types';
 
 interface DashboardStats {
   totalScreenings: number;
@@ -79,6 +79,7 @@ https://docs.expo.dev/guides/localization/#text-alignment
 */
 
 export default function HomeScreen() {
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
@@ -90,24 +91,17 @@ export default function HomeScreen() {
   const { selectedPersonId, setSelectedPersonId } = useContext(SelectedPersonContext);
   const [screenings, setScreenings] = useState<Screening[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [zimamRecommendations, setZimamRecommendations] = useState<GroupedRecs | null>(null);
+  const [recommendations, setRecommendations] = useState<GroupedRecs | null>(null);
 
   const colors = Colors[colorScheme ?? 'light'];
 
-  // Load completed recommendations using React Query for cross-screen sync
-  const { data: completedRecommendations = [] } = useQuery<string[]>({
-    queryKey: ['completedRecommendations', selectedPersonId],
-    queryFn: async () => {
-      try {
-        const stored = await AsyncStorage.getItem(`completed_recommendations_${selectedPersonId}`);
-        return stored ? JSON.parse(stored) : [];
-      } catch (error) {
-        console.error('Error loading completed recommendations:', error);
-        return [];
-      }
-    },
-    enabled: !!selectedPersonId,
+  const completionQueryKey = ['completedRecommendations', userId, selectedPersonId];
+  const { data: completionHistory = [] } = useQuery({
+    queryKey: completionQueryKey,
+    queryFn: () => userId ? readCompletions(userId, selectedPersonId) : [],
+    enabled: !!userId && !!selectedPersonId,
   });
+  const completedRecommendations = completionHistory.filter(completion => isCompletionCurrent(completion)).map(({ rec }) => rec.key);
 
   // Load userId from AsyncStorage
   useEffect(() => {
@@ -135,7 +129,18 @@ export default function HomeScreen() {
     staleTime: 0,
   });
 
-  // Load Zimam recommendations when user profile or selected person changes
+  const { data: familyMembersData } = useQuery<StoredFamilyMember[]>({
+    queryKey: ["familyMembers", userId],
+    queryFn: async () => {
+      if (!userId) return [];
+      return medicalStorage.getFamilyMembers(userId);
+    },
+    enabled: !!userId,
+    refetchOnMount: 'always',
+    staleTime: 0,
+  });
+
+  // Load Bakker recommendations when user profile or selected person changes
   useEffect(() => {
     const loadRecommendations = async () => {
       let profileToEvaluate = null;
@@ -154,13 +159,13 @@ export default function HomeScreen() {
       if (profileToEvaluate) {
         try {
           const result = await RecommendationEngine.evaluate({ profile: profileToEvaluate });
-          setZimamRecommendations(result.groupedRecs);
+          setRecommendations(result.groupedRecs);
         } catch (error) {
-          console.error('Zimam Engine Error:', error);
-          setZimamRecommendations(null);
+          console.error('Recommendation Engine Error:', error);
+          setRecommendations(null);
         }
       } else {
-        setZimamRecommendations(null);
+        setRecommendations(null);
       }
     };
     
@@ -196,18 +201,6 @@ export default function HomeScreen() {
 
     loadScreenings();
   }, [userId, selectedPersonId]);
-
-  // Fetch family members data from local storage
-  const { data: familyMembersData } = useQuery<StoredFamilyMember[]>({
-    queryKey: ["familyMembers", userId],
-    queryFn: async () => {
-      if (!userId) return [];
-      return await medicalStorage.getFamilyMembers(userId);
-    },
-    enabled: !!userId,
-    refetchOnMount: 'always',
-    staleTime: 0,
-  });
 
   // Validate selected person when family members data changes
   useEffect(() => {
@@ -263,6 +256,7 @@ export default function HomeScreen() {
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
     try {
+      await queryClient.invalidateQueries({ queryKey: ['educational-content'] });
       if (!userId) return;
 
       // Reload screenings from local storage
@@ -285,7 +279,7 @@ export default function HomeScreen() {
     } finally {
       setRefreshing(false);
     }
-  }, [userId, selectedPersonId]);
+  }, [queryClient, userId, selectedPersonId]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -422,7 +416,7 @@ export default function HomeScreen() {
       </LinearGradient>
 
       {/* Recommendations Summary Cards */}
-      {zimamRecommendations && (() => {
+      {recommendations && (() => {
         // Define all categories to always show
         const allCategories = [
           { key: 'screening', name: { en: 'Screenings', ar: 'الفحوصات' } },
@@ -432,7 +426,7 @@ export default function HomeScreen() {
         
         // Get count for each category from recommendations (excluding completed)
         const getCategoryCount = (key: string) => {
-          const category = zimamRecommendations.groupedRecs.find(cat => cat.key === key);
+          const category = recommendations.groupedRecs.find(cat => cat.key === key);
           if (!category) return 0;
           return category.recs.filter(rec => !completedRecommendations.includes(rec.key)).length;
         };

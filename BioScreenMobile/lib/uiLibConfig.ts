@@ -22,11 +22,11 @@ export function configureUILibrary(theme: keyof typeof AppColors = 'dark') {
 
   // Configure colors to match existing theme
   Colors.loadColors({
-    // Primary colors - Zimam brand
+    // Primary colors - Bakker brand
     primary: currentColors.primary,
     primaryAlpha: currentColors.primaryAlpha,
-    'zimam-primary': currentColors.primary,
-    'zimam-brand': currentColors.primaryShades.shade5,
+    'bakker-primary': currentColors.primary,
+    'bakker-brand': currentColors.primaryShades.shade5,
 
     // Primary shades
     primary10: currentColors.primaryShades.shade7,
