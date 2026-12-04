@@ -13,6 +13,7 @@ import WhatsAppService from './whatsappService';
 import { RecommendationService } from './recommendationService';
 import { addYears, differenceInYears, isValid, parseISO } from 'date-fns';
 import { recordScreeningCompletion } from './screening-completion';
+import { getScreeningReminderStatus } from './screening-reminder-status';
 // Notifications disabled for next update
 // import NotificationScheduler from './notificationScheduler';
 
@@ -1051,17 +1052,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!result) return res.status(404).json({ message: "User screening not found" });
 
       const { scheduledNext, ...completed } = result;
-      if (scheduledNext && appointmentDue) {
-        try {
-          const user = await storage.getUser(current.userId);
-          if (user?.phoneNumber) {
-            await notificationScheduler.scheduleScreeningReminder(current.userId, screening.id, appointmentDue, 7);
-          }
-        } catch (error) {
-          console.error('Error scheduling user screening reminder:', error);
-        }
-      }
-      res.json(completed);
+      const reminderStatus = appointmentDue
+        ? await getScreeningReminderStatus(scheduledNext, async () => {
+            const user = await storage.getUser(current.userId);
+            if (!user?.phoneNumber) return null;
+            return notificationScheduler.scheduleScreeningReminder(current.userId, screening.id, appointmentDue, 7);
+          })
+        : "not_required";
+      if (reminderStatus === "failed") console.warn("User screening reminder scheduling failed");
+      res.json({ ...completed, reminderStatus });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid data", errors: error.errors });
@@ -1097,14 +1096,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!result) return res.status(404).json({ message: "Family member screening not found" });
 
       const { scheduledNext, ...completed } = result;
-      if (scheduledNext && appointmentDue && familyMember.phoneNumber) {
-        try {
-          await notificationScheduler.scheduleFamilyMemberScreeningReminder(familyId, screeningId, appointmentDue, 7);
-        } catch (error) {
-          console.error('Error scheduling family member screening reminder:', error);
-        }
-      }
-      res.json(completed);
+      const reminderStatus = appointmentDue
+        ? await getScreeningReminderStatus(scheduledNext, async () => {
+            if (!familyMember.phoneNumber) return null;
+            return notificationScheduler.scheduleFamilyMemberScreeningReminder(familyId, screeningId, appointmentDue, 7);
+          })
+        : "not_required";
+      if (reminderStatus === "failed") console.warn("Family screening reminder scheduling failed");
+      res.json({ ...completed, reminderStatus });
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ message: "Invalid data", errors: error.errors });

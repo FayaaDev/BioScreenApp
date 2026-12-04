@@ -4,8 +4,10 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import cors from "cors";
 import { registerRoutes } from "./routes";
+import { requireSessionSecret } from "./session-secret";
 import { setupVite, serveStatic, log } from "./vite";
 
+const sessionSecret = requireSessionSecret(process.env.SESSION_SECRET);
 const app = express();
 
 // Enable CORS for all routes
@@ -60,7 +62,7 @@ app.use(session({
     tableName: 'user_sessions', // Optional: custom table name
     createTableIfMissing: true, // Automatically create session table if it doesn't exist
   }),
-  secret: process.env.SESSION_SECRET || 'health-screening-secret-key',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {

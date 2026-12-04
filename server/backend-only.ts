@@ -3,8 +3,10 @@ import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import cors from "cors";
 import { registerRoutes } from "./routes";
+import { requireSessionSecret } from "./session-secret";
 import { log } from "./vite";
 
+const sessionSecret = requireSessionSecret(process.env.SESSION_SECRET);
 const app = express();
 
 // Enable CORS for all routes
@@ -34,7 +36,7 @@ app.use(express.urlencoded({ extended: false }));
 
 // Configure session middleware
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'health-screening-secret-key',
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   cookie: {

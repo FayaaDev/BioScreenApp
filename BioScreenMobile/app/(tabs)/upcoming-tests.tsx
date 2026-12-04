@@ -35,6 +35,10 @@ type UserDataResponse = {
   screenings: ScreeningWithDetails[];
 };
 
+type CompletionResponse = {
+  reminderStatus?: 'not_required' | 'no_contact' | 'scheduled' | 'disabled' | 'failed';
+};
+
 type FamilyMemberResponse = {
   familyMember: { name: string; dateOfBirth: string; gender: string };
   screenings: ScreeningWithDetails[];
@@ -813,7 +817,7 @@ export default function UpcomingTests() {
       const now = new Date();
       if (!userId) throw new Error("No profile selected");
       if (selectedPersonId !== "user") {
-        return apiRequest(
+        return apiRequest<CompletionResponse>(
           "POST",
           `/api/family/${selectedPersonId}/screenings/${screening.screeningId}/complete`,
           {
@@ -823,20 +827,31 @@ export default function UpcomingTests() {
           userId,
         );
       } else {
-        return apiRequest("PUT", `/api/user-screenings/${screening.id}`, {
+        return apiRequest<CompletionResponse>("PUT", `/api/user-screenings/${screening.id}`, {
           lastCompleted: now.toISOString(),
           status: "completed",
         }, userId);
       }
     },
-    onSuccess: async (data, screening) => {
+    onSuccess: async (data) => {
       if (userId && selectedPersonId === "user") {
-        await medicalStorage.fetchAndSyncScreenings(userId);
+        try {
+          await medicalStorage.fetchAndSyncScreenings(userId);
+        } catch {
+          // The server has already saved completion; a refresh can retry local sync.
+          console.warn("Could not refresh saved screenings");
+        }
       }
       queryClient.invalidateQueries();
+      const reminderUnavailable = data.reminderStatus === "failed"
+        || data.reminderStatus === "disabled"
+        || data.reminderStatus === "no_contact";
       showToast({
-        title: isRTL ? "تم تحديث الفحص" : "Screening Updated",
-        type: "success",
+        title: isRTL ? "تم تسجيل اكتمال الفحص" : "Screening completion saved",
+        description: reminderUnavailable
+          ? (isRTL ? "لم تتم جدولة تذكير للفحص القادم." : "No reminder was scheduled for your next screening.")
+          : undefined,
+        type: reminderUnavailable ? "info" : "success",
       });
     },
     onError: (error: any) => {
